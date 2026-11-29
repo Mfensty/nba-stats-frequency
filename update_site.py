@@ -2,10 +2,8 @@
 Nightly update for NBA Statistics Frequency.
 
 1. Downloads every NBA player's game log for the season (nba_api)
-2. Uploads the full data (data.json) to Supabase's private storage,
+2. Uploads it (data.json) to Supabase's private storage,
    where only paying subscribers can open it
-3. Rebuilds the free preview (data-free.json, points only) and
-   uploads it to GitHub, which republishes the site
 
 Needs your Supabase secret key in a file called supabase_service_key.txt
 in this folder (never upload that file anywhere; .gitignore keeps it out of GitHub).
@@ -121,17 +119,15 @@ def push() -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", help="build from a saved CSV instead of downloading")
-    ap.add_argument("--no-push", action="store_true", help="don't upload to GitHub")
+    ap.add_argument("--no-push", action="store_true", help="build only, don't upload")
     a = ap.parse_args()
 
     try:
         df = pd.read_csv(a.csv) if a.csv else download(SEASON)
         data = build(df)
         log(f"Built the data: {len(data['players'])} players, games through {data['through']}")
-        (HERE / "data-free.json").write_text(json.dumps(free_version(data), separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
         if not a.no_push:
             upload_full(data)
-            push()
     except Exception as e:
         log(f"FAILED: {e}")
         sys.exit(1)

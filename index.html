@@ -138,6 +138,23 @@ td.p .sn{display:none}
 .amsg.err{color:light-dark(#b3261e,#ff8a80)}.amsg.ok{color:light-dark(#1b7a3a,#5fd38a)}
 .perks{margin:12px 0 18px;padding-left:20px;line-height:1.7}
 @media(max-width:600px){.acct{margin-left:0;flex:1 1 100%}}
+.tabs{overflow:visible}
+.booting{text-align:center;padding:60px 16px}
+.land{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px 40px;align-items:center}
+.lh{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+.lsub{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:56ch}
+.lcta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:10px}
+.lfig{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:18px}
+.lgrid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr));gap:4px;font-family:"Barlow Condensed",sans-serif;font-size:18px;font-weight:600}
+.lgrid span{padding:10px 6px;text-align:center;border-radius:6px;color:#111}
+.lgrid .lh2{background:var(--ink);color:var(--bg);font-size:15px}
+.lgrid .ln{text-align:left;background:transparent;color:var(--ink);font-family:Barlow,sans-serif;font-weight:600;font-size:15px}
+.lfig figcaption{margin-top:10px}
+.lfeat{grid-column:1/-1;list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lfeat li{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;display:grid;gap:4px;align-content:start}
+.lfeat b{font-family:"Barlow Condensed",sans-serif;font-size:21px}
+.lfeat span{color:var(--mute);font-size:15px}
+@media(max-width:860px){.land{grid-template-columns:minmax(0,1fr)}.lfeat{grid-template-columns:minmax(0,1fr)}}
 .small{display:inline-block;font-size:12px;font-weight:600;color:#3d3200;background:#f7d433;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
 .empty{padding:28px;text-align:center;color:var(--mute);background:var(--panel)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
@@ -181,11 +198,40 @@ footer{color:var(--mute);font-size:13px}
     <div class="brandtext"><h1 class="wm">STATTER<span>GRAM</span></h1><p class="tagline">NBA Statistics Frequency</p></div>
     <div class="acct" id="acct"></div>
   </div>
-  <nav class="pnav" aria-label="Sections"><a href="#grid" data-v="grid">Frequency Grid</a><a href="#player" data-v="player">Player Statistics / Parlay Simulator</a></nav>
+  <nav class="pnav" id="pnav" aria-label="Sections" hidden><a href="#grid" data-v="grid">Frequency Grid</a><a href="#player" data-v="player">Player Statistics / Parlay Simulator</a></nav>
 </div></header>
 
 <main>
-<div id="view-grid">
+<p class="note booting" id="booting">Loading…</p>
+<div id="landing" hidden>
+<section class="band" style="padding-top:8px"><div class="wrap land">
+  <div class="lhero">
+    <h2 class="lh">How often does he really hit it?</h2>
+    <p class="lsub">StatterGram shows how often every NBA player reaches every stat mark, from 10+ points to 45+ PRA, out of the games he actually played. Updated every night.</p>
+    <div class="lcta"><button class="btn subBtn" type="button">Subscribe · $3/month</button><span class="note">Cancel anytime.</span></div>
+    <p class="note" id="landLogin">Already a subscriber? <button class="linkbtn loginBtn" type="button">Log in</button></p>
+    <p class="note" id="landWho" hidden></p>
+  </div>
+  <figure class="lfig" aria-label="Illustration of the frequency grid">
+    <div class="lgrid">
+      <span class="lh2">Player</span><span class="lh2">20+</span><span class="lh2">25+</span><span class="lh2">30+</span><span class="lh2">35+</span>
+      <span class="ln">Player A</span><span style="background:#a7e3b3">100%</span><span style="background:#c8e9a9">88%</span><span style="background:#ece59a">62%</span><span style="background:#f1c3a4">31%</span>
+      <span class="ln">Player B</span><span style="background:#b5e6ae">94%</span><span style="background:#e3e79c">71%</span><span style="background:#f2d39e">44%</span><span style="background:#efb0a4">12%</span>
+      <span class="ln">Player C</span><span style="background:#d2eaa5">80%</span><span style="background:#f2d89c">53%</span><span style="background:#f0bba3">25%</span><span style="background:#eda5a2">6%</span>
+    </div>
+    <figcaption class="note">Illustration. Subscribers see real numbers for every player in the league.</figcaption>
+  </figure>
+  <ul class="lfeat">
+    <li><b>9 stats</b><span>Points, assists, rebounds, blocks, steals, 3PM, P+R, P+A and PRA.</span></li>
+    <li><b>Recent form</b><span>Switch between the full season, the last 10 or last 5 games, home or away.</span></li>
+    <li><b>Fair odds</b><span>Every hit rate converted to American odds, plus a 95% likely range.</span></li>
+    <li><b>Player breakdowns</b><span>Any player, any stat, any number, with splits and a game-by-game log.</span></li>
+    <li><b>Parlay Simulator</b><span>Fair odds for any combination, accounting for teammates who hit together.</span></li>
+    <li><b>Updated nightly</b><span>New games are added every morning.</span></li>
+  </ul>
+</div></section>
+</div>
+<div id="view-grid" hidden>
 <section class="band" style="padding-top:0"><div class="wrap">
   <div class="freebar" id="freebar" hidden><div><b>Free preview: Points, full season.</b> Subscribe for $3/month to unlock every stat, Last 5 and Last 10, Home and Away, odds, player breakdowns and the Parlay Simulator.</div><button class="btn subBtn" type="button">Subscribe · $3/month</button></div>
   <p class="lede">Pick a stat, then see how often each player reached each mark, out of the games he actually played. Sort by any column, or tap a cell to open that player's full breakdown.</p>
@@ -334,7 +380,7 @@ function lookup(){
 
 function select(i,k,quiet){const p=PLAYERS[i];state.sel={i,stat:state.stat,k};$('lp').value=p.name;$('ls').value=state.stat;$('ln').value=k;grid();lookup();if(!quiet){if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}}
 const regrid=()=>{state.limit=25;grid()};
-function view(v){v=v==='player'?'player':'grid';$('pwPlayer').hidden=PRO;$('playerCard').hidden=!PRO;$('pwLogin').hidden=!!USER;$('view-grid').hidden=v!=='grid';$('view-player').hidden=v!=='player';document.querySelectorAll('.pnav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function view(v){if(!PRO){$('view-grid').hidden=true;$('view-player').hidden=true;return}v=v==='player'?'player':'grid';$('pwPlayer').hidden=PRO;$('playerCard').hidden=!PRO;$('pwLogin').hidden=!!USER;$('view-grid').hidden=v!=='grid';$('view-player').hidden=v!=='player';document.querySelectorAll('.pnav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 addEventListener('hashchange',()=>{view(location.hash.slice(1));scrollTo(0,0)});
 view(location.hash.slice(1));
 $('msort').addEventListener('change',e=>{const v=e.target.value;state.sort={k:isNaN(+v)?v:+v};regrid()});
@@ -414,19 +460,22 @@ function ingest(d){
   $('team').innerHTML='<option value="all">All teams</option>'+[...new Set(PLAYERS.map(p=>p.team))].sort().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
   $('plist').innerHTML=PLAYERS.map(p=>`<option value="${esc(p.name)}">`).join('')}
 function applyMode(){
-  if(!PRO){state.stat='pts';state.win='all';state.loc='all';state.fmt='pct';state.team='all';$('win').value='all';$('loc').value='all';
-    document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='pct'));$('oddsNote').textContent='';LEGS.length=0}
-  $('freebar').hidden=PRO;$('lockover').hidden=PRO;$('shared').classList.toggle('locked',!PRO);
+  $('booting').hidden=true;$('freebar').hidden=true;$('lockover').hidden=true;$('shared').classList.remove('locked');
+  $('landing').hidden=PRO;$('pnav').hidden=!PRO;
+  $('landLogin').hidden=!!USER;$('landWho').hidden=!USER;
+  if(USER&&!PRO)$('landWho').textContent=`Logged in as ${USER.email||'you'}. Subscribe to unlock everything.`;
+  if(!PRO){LEGS.length=0;view('grid');return}
   drawTabs();state.limit=25;state.sort={k:'avg'};state.sel=null;
   const rows=grid();parlay();
-  if(PRO&&rows&&rows.length)select(rows[0].i,STATS[state.stat].th[3],true);
+  if(rows&&rows.length)select(rows[0].i,STATS[state.stat].th[3],true);
   view(location.hash.slice(1))}
 async function loadData(){
-  const want=PRO?'pro':'free';if(MODE===want)return;
+  if(!PRO){MODE='free';PLAYERS=[];applyMode();return}
+  if(MODE==='pro')return applyMode();
   let d=null;
-  if(PRO){try{const r=await sb.storage.from('data').download('data.json');if(r.error)throw r.error;d=JSON.parse(await r.data.text())}catch(e){PRO=false;renderAcct()}}
-  if(!d){const r=await fetch('data-free.json',{cache:'no-cache'});if(!r.ok)throw new Error('free data');d=await r.json()}
-  MODE=PRO?'pro':'free';ingest(d);applyMode()}
+  try{const r=await sb.storage.from('data').download('data.json');if(r.error)throw r.error;d=JSON.parse(await r.data.text())}
+  catch(e){PRO=false;renderAcct();MODE='free';applyMode();return}
+  MODE='pro';ingest(d);applyMode()}
 async function sync(){await refreshAccount();try{await loadData()}catch(e){$('gridBox').innerHTML='<div class="empty">Could not load the player data. Refresh to try again.</div>'}}
 function goSubscribe(){
   if(!sb){openPay();return}
