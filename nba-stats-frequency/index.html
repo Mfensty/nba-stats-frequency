@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA Statistics Frequency</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident sports-desk utility, numbers first, no fluff.
+   IDEA: the printed box score on a newspaper sports page, ruled and dense.
+   PICTURE: the threshold grid itself, heat-shaded like a hot/cold chart.
+   COLOUR and TYPE: chalk-white ground, black ink, basketball orange accent; Barlow Condensed numerals + Barlow.
+   LAYOUT: title + controls, the grid as hero, then player card and parlay simulator side by side. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f4f1,#121212);--panel:light-dark(#ffffff,#1c1c1c);--ink:light-dark(#111111,#f1efea);
+--mute:light-dark(#5e5b55,#a8a49c);--rule:light-dark(#d9d6cf,#343230);--acc:#3b7ddd;--accInk:light-dark(#1f5fbf,#7fb0ff);
+--hit:light-dark(#2e9d4f,#3fb866);--miss:light-dark(#f3c9c4,#5a2a26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+h1 span{color:var(--acc)}
+h2{font-size:28px;line-height:1.1;margin:0 0 4px;font-weight:600}
+.lede{color:var(--mute);margin:6px 0 0;max-width:68ch}
+.note{font-size:13px;color:var(--mute)}
+header.band{padding-bottom:12px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+input,select,button,textarea{font:inherit;font-size:16px;color:var(--ink)}
+input,select,textarea{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible,td.c:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#q{flex:1 1 240px}
+.tabs{display:flex;gap:0;overflow-x:auto;border-bottom:2px solid var(--ink);margin-top:18px}
+.tab{background:none;border:0;padding:10px 16px;min-height:44px;cursor:pointer;font-family:"Barlow Condensed";font-size:20px;font-weight:600;color:var(--mute);border-bottom:4px solid transparent;margin-bottom:-2px;flex:none}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel)}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-family:"Barlow Condensed";font-size:17px;font-weight:600;background:var(--ink);color:var(--bg)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:inherit;z-index:1}
+tbody tr{background:var(--panel)}thead th:first-child{background:var(--ink)}
+td.p b{display:block;font-weight:600}
+td.p small{color:var(--mute);font-size:13px}
+td.gp{color:var(--mute);font-variant-numeric:tabular-nums}
+td.c{cursor:pointer;font-variant-numeric:tabular-nums;line-height:1.2}
+td.c .pc{font-family:"Barlow Condensed";font-size:21px;font-weight:600;display:block}
+td.c .fr{font-size:13px;color:var(--mute)}
+td.c:hover{box-shadow:inset 0 0 0 2px var(--acc)}
+td.c.sel{box-shadow:inset 0 0 0 3px var(--ink)}
+.sortable{cursor:pointer}th.sorted{color:var(--acc)}.more{display:block;margin:12px auto 0}.btn2{background:none;border:1px solid var(--rule);border-radius:8px;padding:0 18px;min-height:44px;cursor:pointer;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--panel)}.seg button{border:0;background:none;padding:0 16px;min-height:44px;cursor:pointer;font-weight:600;color:var(--mute)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.book{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}.book .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.book input{width:130px}.edge{font-weight:600}.verdict{display:grid;gap:2px;margin-top:12px;padding:12px 14px;border-radius:8px;border-left:5px solid}.verdict b{font-family:'Barlow Condensed';font-size:24px;font-weight:600}.verdict.pos{border-color:#2e9d4f;background:color-mix(in srgb,#2e9d4f 14%,var(--panel))}.verdict.neg{border-color:#c0392b;background:color-mix(in srgb,#c0392b 14%,var(--panel))}.verdict.eq{border-color:var(--mute);background:color-mix(in srgb,var(--mute) 14%,var(--panel))}.verdict.mid{border-color:#d4a90f;background:color-mix(in srgb,#f7d433 18%,var(--panel))}.edge.pos{color:light-dark(#1b7a3a,#5fd38a)}.edge.neg{color:light-dark(#b3261e,#ff8a80)}
+.viewing{margin:0 0 10px;font-weight:600}.viewing span{display:inline-block;background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 10px;font-weight:600}
+.insuf{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:#c0392b;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.keyl p{margin:4px 0}.keyl p:empty{display:none}
+.legs{list-style:none;margin:14px 0 10px;padding:0;border-top:1px solid var(--rule)}.legs li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}.lv{font-family:'Barlow Condensed';font-size:24px;font-weight:600;text-align:right;line-height:1.1}.lv small{display:block;font-family:Barlow;font-size:13px;color:var(--mute);font-weight:400}.x{width:44px;height:44px;border:1px solid var(--rule);border-radius:8px;background:none;font-size:22px;cursor:pointer;color:var(--mute)}.x:hover{color:var(--ink);border-color:var(--ink)}
+.pres{margin-top:18px;padding-top:16px;border-top:2px solid var(--ink)}.pnotes p{margin:4px 0}.stake{display:flex;gap:14px;align-items:end;flex-wrap:wrap;margin:14px 0}.stake input{width:110px}.stake p{margin:0 0 10px}
+.merged{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:0}.merged>div{padding:22px}.merged>#parlay{border-left:1px solid var(--rule)}@media(max-width:900px){.merged{grid-template-columns:minmax(0,1fr)}.merged>#parlay{border-left:0;border-top:2px solid var(--ink)}}
+.mbar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 22px!important;border-bottom:1px solid var(--rule);background:light-dark(#faf9f7,#181818)}.mbar label{font-weight:600}.mbar input{width:84px}.mbar .note{flex-basis:100%}
+.bet{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}.bet h3{font-family:'Barlow Condensed';font-size:22px;font-weight:600;margin:0 0 4px}.bet label{max-width:200px}
+.betall{grid-column:1/-1;padding:22px!important;border-top:2px solid var(--ink)}.betall h2{margin-bottom:10px}.bwhat{font-weight:600;margin:12px 0 2px}.bodds{max-width:220px;margin-top:10px}#bverd{max-width:720px}
+.k2{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sph{font-family:'Barlow Condensed';font-size:20px;font-weight:600;margin:14px 0 6px}.splits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}.splits div{padding:8px 6px;text-align:center;line-height:1.2}.splits .sl{display:block;font-size:13px;color:var(--mute)}.splits b{display:block;font-family:'Barlow Condensed';font-size:22px;font-weight:600}.splits .fr{font-size:13px;color:var(--mute)}@media(max-width:420px){.splits b{font-size:18px}.splits .sl,.splits .fr{font-size:12px}}
+.small{display:inline-block;font-size:12px;font-weight:600;color:#3d3200;background:#f7d433;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.empty{padding:28px;text-align:center;color:var(--mute);background:var(--panel)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--rule);border-top:4px solid var(--ink);padding:20px}
+.form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,.8fr);gap:10px;margin:14px 0 18px}
+@media(max-width:520px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form>:first-child{grid-column:1/-1}}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.big .num{font-size:clamp(56px,9vw,84px);line-height:1;font-weight:700;color:var(--accInk)}
+.big .of{font-size:20px;font-weight:500}
+.ci{margin:6px 0 14px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis div{background:var(--panel);padding:10px}
+.kpis b{display:block;font-family:"Barlow Condensed";font-size:24px;font-weight:600}
+.kpis span{font-size:13px;color:var(--mute)}
+.strip{display:flex;flex-wrap:wrap;gap:8px 2px;margin-top:16px}.gw{display:grid;justify-items:center;gap:3px;width:46px}.gw .o{font-family:'Barlow Condensed';font-size:13px;line-height:1;color:var(--mute);white-space:nowrap}.gw .o.a{color:var(--ink)}
+.g{width:36px;height:36px;border-radius:4px;display:grid;place-items:center;font-family:"Barlow Condensed";font-size:16px;font-weight:600;background:var(--miss);color:var(--ink)}
+.g.h{background:var(--hit);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{background:none;border:1px solid var(--rule);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;font-size:15px;text-align:left}
+.chip:hover{border-color:var(--acc)}
+.ask{display:flex;gap:8px}
+.ask textarea{flex:1;resize:vertical;min-height:52px}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:0 20px;min-height:44px;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.ans{white-space:pre-wrap;margin-top:16px;padding:14px;border-left:4px solid var(--acc);background:light-dark(#faf9f7,#171717);min-height:60px}
+.ans:empty{display:none}
+.q{font-weight:600;margin-top:16px}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:600px){th,td{padding:6px 7px}td.c .pc{font-size:18px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>NBA Statistics Frequency</h1>
+  <p class="lede">Pick a stat, then see how often each player reached each mark, out of the games he actually played. Click a column to sort by it, or any cell to break it down below.</p>
+  <p class="note" id="src">2026-27 regular season · NBA stats</p>
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search player name" aria-label="Search player name">
+    <select id="team" aria-label="Team"><option value="all">All teams</option></select>
+    <select id="win" aria-label="Games window"><option value="all">2026-2027 Season</option><option value="10">Last 10 games</option><option value="5">Last 5 games</option></select>
+    <select id="loc" aria-label="Home or away"><option value="all">Home &amp; Away</option><option value="H">Home only</option><option value="A">Away only</option></select>
+    <div class="seg" role="group" aria-label="Show as"><button type="button" data-f="pct" aria-pressed="true">%</button><button type="button" data-f="odds" aria-pressed="false">Odds</button></div>
+  </div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <p id="viewing" class="viewing"></p>
+  <div class="scroll" id="gridBox"><div class="empty">Loading players…</div></div>
+  <div id="moreBox"></div>
+  <div class="note keyl" style="margin-top:8px"><p><span class="small">Small Sample Size</span> = <span id="smallNote"></span></p><p id="insufNote"></p><p id="oddsNote"></p></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap"><div class="card merged">
+  <div id="look">
+    <h2>Individual Player Statistics</h2>
+    <p class="note" style="margin:0">Any player, any stat, any number.</p>
+    <form class="form" id="lf">
+      <label>Player<input id="lp" list="plist" autocomplete="off"></label>
+      <label>Stat<select id="ls"></select></label>
+      <label>At least<input id="ln" type="number" min="0" max="80" inputmode="numeric"></label>
+    </form>
+    <datalist id="plist"></datalist>
+    <div id="lout"></div>
+        <button class="btn" id="addLeg" type="button" style="margin-top:16px" disabled>Add to parlay</button>
+  </div>
+  <div id="parlay">
+    <h2>Parlay Simulator</h2>
+    <p class="note" style="margin:0">Pick a player, stat and number in Individual Player Statistics, then press Add to parlay.</p>
+    <div id="legs"></div>
+    <div id="pout"></div>
+  </div>
+</div></div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">For informational and entertainment purposes only. Not betting advice. Past results don't predict future games. Data: NBA stats game logs via nba_api.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const STATS={pts:{label:'Points',th:[10,15,20,25,30,35,40,45,50]},ast:{label:'Assists',th:[2,4,6,8,10,12]},reb:{label:'Rebounds',th:[2,4,6,8,10,12]},blk:{label:'Blocks',th:[1,2,3,4,5,6]},stl:{label:'Steals',th:[1,2,3,4,5,6]},tpm:{label:'3PM',th:[1,2,3,4,5,6]},pr:{label:'P+R',th:[15,20,25,30,35,40,45,50]},pa:{label:'P+A',th:[15,20,25,30,35,40,45,50]},pra:{label:'PRA',th:[20,25,30,35,40,45,50,55,60]}};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD=md=>{const [m,d]=String(md).split('-');return MON[+m-1]+' '+(+d)};
+let PLAYERS=[],THROUGH='';
+const state={fmt:'pct',stat:'ast',win:'all',loc:'all',q:'',team:'all',min:1,sort:{k:'avg'},limit:25,sel:null};
+
+const filt=(p,win=state.win,loc=state.loc)=>{let g=p.games;if(loc!=='all')g=g.filter(x=>x.loc===loc);if(win!=='all')g=g.slice(-Number(win));return g};
+const rate=(g,stat,k)=>{const h=g.filter(x=>x[stat]>=k).length;return{h,n:g.length,pct:g.length?h/g.length:0}};
+const wilson=(h,n)=>{if(!n)return[0,0];const z=1.96,p=h/n,d=1+z*z/n,c=p+z*z/(2*n),m=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return[Math.max(0,(c-m)/d),Math.min(1,(c+m)/d)]};
+const pc=x=>Math.round(x*100)+'%';
+const heat=p=>`color-mix(in srgb,hsl(${Math.round(p*120)} 72% 45%) 42%,var(--panel))`;
+const heatInk=p=>`light-dark(hsl(${Math.round(p*120)} 75% 32%),hsl(${Math.round(p*120)} 70% 62%))`;
+let MAXGP=1;const cut=()=>0.2*MAXGP;const isSmall=p=>p.games.length<cut();
+const SMALL='<span class="small">Small Sample Size</span>';
+const INSUF='<span class="insuf">Insufficient Games Played</span>';
+const insuf=g=>state.win!=='all'&&g.length<+state.win;
+const tag=(p,g)=>(isSmall(p)?SMALL:'')+(insuf(g)?INSUF:'');
+const odds=p=>{if(p>=1||p<=0)return'—';const o=p>=.5?-100*p/(1-p):100*(1-p)/p;const r=Math.round(o);return r>0?'+'+r:r===-100?'+100':String(r)};
+let MARGIN=0.07;
+const dec=o=>{o=Number(String(o).replace(/[^0-9.+-]/g,''));return o>=100?1+o/100:o<=-100?1+100/-o:null};
+const bookOdds=(p,n=1)=>{const ip=Math.min(0.995,p*Math.pow(1+MARGIN,n));return p>0?odds(ip):'—'};
+const money=x=>(x<=-0.005?'-':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const show=p=>state.fmt==='odds'?odds(p):pc(p);
+const implied=o=>{o=Number(String(o).replace(/[^0-9.+-]/g,''));if(!o||Math.abs(o)<100)return null;return o>0?100/(o+100):-o/(-o+100)};
+const mean=v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:0;
+const median=v=>{if(!v.length)return null;v=[...v].sort((a,b)=>a-b);const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2};
+function resolve(s){const q=norm(s);if(!q)return{p:null,c:[]};const ex=PLAYERS.find(p=>p.key===q);if(ex)return{p:ex,c:[ex]};
+  const c=PLAYERS.filter(p=>p.key.includes(q)||q.split(/\s+/).every(w=>p.key.includes(w)));return{p:c.length===1?c[0]:null,c}}
+
+function grid(){
+  const th=STATS[state.stat].th,q=norm(state.q),st=state.stat;
+  let rows=PLAYERS.map((p,i)=>({p,i,g:filt(p)})).filter(r=>(!q||r.p.key.includes(q))&&(state.team==='all'||r.p.team===state.team)&&r.g.length>=state.min);
+  $('viewing').innerHTML=`<span>${state.win==='all'?'2026-2027 Season':'Last '+state.win+' Games'}${state.loc==='H'?' · Home Only':state.loc==='A'?' · Away Only':''}</span>`;
+  const k=state.sort.k;
+  const key=r=>k==='avg'?mean(r.g.map(x=>x[st])):k==='gp'?r.g.length:rate(r.g,st,k).pct;
+  const c=cut();rows.forEach(r=>{r.s=key(r);r.sm=insuf(r.g)||isSmall(r.p)?1:0});
+  rows.sort(k==='name'?(a,b)=>a.p.name.localeCompare(b.p.name):k==='gp'?(a,b)=>b.s-a.s:(a,b)=>a.sm-b.sm||b.s-a.s||b.g.length-a.g.length);
+  $('smallNote').textContent=`has played fewer than 20% of the most games anyone has played this season (${MAXGP}), so read with caution. Tagged players sort to the bottom.`;
+  $('insufNote').innerHTML=state.win==='all'?'':`${INSUF} = has played fewer than ${state.win} games${state.loc!=='all'?(state.loc==='H'?' at home':' away'):''}, so this isn't a true last ${state.win}.`;
+  if(!rows.length){$('gridBox').innerHTML=`<div class="empty">No player matches these filters${state.q?` and “${esc(state.q)}”`:''}.</div>`;$('moreBox').innerHTML='';return}
+  const shown=rows.slice(0,state.limit),hd=(kk,t)=>`<th class="sortable${k===kk?' sorted':''}" data-sort="${kk}" tabindex="0" aria-sort="${k===kk?'descending':'none'}">${t}${k===kk?' ↓':''}</th>`;
+  $('gridBox').innerHTML=`<table><thead><tr>${hd('name','Player')}${hd('gp','GP')}${hd('avg','Avg')}${th.map(t=>hd(t,t+'+')).join('')}</tr></thead><tbody>${shown.map(({p,i,g})=>{
+    return`<tr><td class="p"><b>${esc(p.name)}${tag(p,g)}</b><small>${esc(p.team)}</small></td><td class="gp">${g.length}</td><td class="gp">${mean(g.map(x=>x[st])).toFixed(1)}</td>${th.map(t=>{const r=rate(g,st,t);
+      const sel=state.sel&&state.sel.i===i&&state.sel.stat===st&&state.sel.k===t;
+      return`<td class="c${sel?' sel':''}" tabindex="0" data-i="${i}" data-k="${t}" style="background:${heat(r.pct)}"><span class="pc"${state.fmt==='odds'&&(r.pct>=1||r.pct<=0)?' title="No fair odds at 0% or 100%"':''}>${show(r.pct)}</span><span class="fr">${r.h}/${r.n}</span></td>`}).join('')}</tr>`}).join('')}</tbody></table>`;
+  $('moreBox').innerHTML=`<p class="note" style="text-align:center;margin:10px 0 0">Showing ${shown.length} of ${rows.length} players</p>${rows.length>state.limit?'<button class="btn2 more" id="more" type="button">Show 25 more</button>':''}`;
+  return rows}
+
+function lookup(){
+  const {p,c}=resolve($('lp').value),stat=$('ls').value,k=Number($('ln').value);
+  if(!p){state.cur=null;$('addLeg').disabled=true;$('lout').innerHTML=c.length>1?`<p class="note">${c.length} players match. Pick one from the list.</p>`:`<p class="note">Type a player's name to see his numbers.</p>`;return}
+  if($('ln').value===''){state.cur=null;$('addLeg').disabled=true;$('lout').innerHTML=`<p class="note">Enter a number.</p>`;return}
+  const g=filt(p),r=rate(g,stat,k),[lo,hi]=wilson(r.h,r.n),vals=g.map(x=>x[stat]);
+  const l5=rate(filt(p,'5'),stat,k),l10=rate(filt(p,'10'),stat,k),L=STATS[stat].label,lab=/[a-z]/.test(L)?L.toLowerCase():L;
+  $('lout').innerHTML=`<div class="big"><span class="num" style="color:${heatInk(r.pct)}">${show(r.pct)}</span><span class="of">${esc(p.name)} had ${k}+ ${lab} in ${r.h} of ${r.n} games</span></div>
+  <p class="ci">${state.fmt==='odds'?`That's a ${pc(r.pct)} hit rate. `:`Fair odds: ${odds(r.pct)}. `}95% likely range: ${show(lo)} to ${show(hi)}</p>${tag(p,g)?`<p style="margin:-6px 0 14px">${tag(p,g)} <span class="note">${p.games.length} games played this season${insuf(g)?`, only ${r.n} of ${state.win} in this view`:''}</span></p>`:''}
+  <div class="kpis k2"><div><b>${vals.length?mean(vals).toFixed(1):'–'}</b><span>Average</span></div><div><b>${median(vals)??'–'}</b><span>Median</span></div></div>
+  <h3 class="sph">Splits</h3>
+  <div class="splits">${[['Season',filt(p,'all','all')],['Last 10',filt(p,'10','all')],['Last 5',filt(p,'5','all')],['Home',filt(p,'all','H')],['Away',filt(p,'all','A')]].map(([n,gg])=>{const q=rate(gg,stat,k);return`<div style="background:${gg.length?heat(q.pct):'var(--panel)'}"><span class="sl">${n}</span><b>${gg.length?show(q.pct):'–'}</b><span class="fr">${q.h}/${q.n}</span></div>`}).join('')}</div>
+  <div class="strip">${g.map(x=>`<div class="gw" title="${esc(fmtD(x.date))} ${x.loc==='H'?'vs':'@'} ${esc(x.opp)}: ${x[stat]} ${lab}, ${x.min} min"><div class="g${x[stat]>=k?' h':''}">${x[stat]}</div><span class="o${x.loc==='A'?' a':''}">${x.loc==='A'?'@':''}${esc(x.opp)}</span></div>`).join('')}</div>
+  <div class="legend"><span><i style="background:var(--hit)"></i>Hit</span><span><i style="background:var(--miss)"></i>Missed</span><span>Oldest → newest${state.win!=='all'||state.loc!=='all'?' · filters above apply':''}</span></div></div>`;
+  state.cur={i:PLAYERS.indexOf(p),stat,k,r,lo,hi};$('addLeg').disabled=false;$('addLeg').textContent='Add to parlay'}
+
+function select(i,k,quiet){const p=PLAYERS[i];state.sel={i,stat:state.stat,k};$('lp').value=p.name;$('ls').value=state.stat;$('ln').value=k;grid();lookup();if(!quiet&&innerWidth<900)$('look').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+const regrid=()=>{state.limit=25;grid()};
+
+$('tabs').innerHTML=Object.entries(STATS).map(([k,v])=>`<button class="tab" role="tab" data-k="${k}" aria-selected="${k===state.stat}">${v.label}</button>`).join('');
+$('ls').innerHTML=Object.entries(STATS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;state.stat=b.dataset.k;if(state.sort.k!=='name'&&state.sort.k!=='gp')state.sort={k:'avg'};document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t===b));regrid()});
+$('q').addEventListener('input',e=>{state.q=e.target.value;regrid()});
+$('team').addEventListener('change',e=>{state.team=e.target.value;regrid()});
+$('win').addEventListener('change',e=>{state.win=e.target.value;regrid();lookup();parlay()});
+$('loc').addEventListener('change',e=>{state.loc=e.target.value;regrid();lookup();parlay()});
+const sortBy=h=>{const v=h.dataset.sort;state.sort={k:isNaN(+v)?v:+v};regrid()};
+$('gridBox').addEventListener('click',e=>{const h=e.target.closest('th[data-sort]');if(h)return sortBy(h);const c=e.target.closest('td.c');if(c)select(+c.dataset.i,+c.dataset.k)});
+$('gridBox').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const h=e.target.closest('th[data-sort]'),c=e.target.closest('td.c');if(h){e.preventDefault();sortBy(h)}else if(c){e.preventDefault();select(+c.dataset.i,+c.dataset.k)}});
+$('moreBox').addEventListener('click',e=>{if(e.target.id==='more'){state.limit+=25;grid()}});
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.fmt=b.dataset.f;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('oddsNote').textContent=state.fmt==='odds'?'Odds are fair American odds from the hit rate, with no sportsbook margin; — means 0% or 100%.':'';grid();lookup();parlay()});
+['lp','ls','ln'].forEach(id=>$(id).addEventListener('input',()=>{state.sel=null;lookup()}));
+$('lf').addEventListener('submit',e=>{e.preventDefault();lookup()});
+
+// ---- Parlay simulator ----
+const LEGS=[];let STAKE=10;
+const labOf=s=>{const L=STATS[s].label;return/[a-z]/.test(L)?L.toLowerCase():L};
+function parlay(){
+  if(!LEGS.length){state.par=null;$('legs').innerHTML='<div class="empty" style="margin-top:14px">No legs yet. Try clicking a cell in the grid, then Add to parlay.</div>';$('pout').innerHTML='';return}
+  const info=LEGS.map(l=>{const p=PLAYERS[l.i],g=filt(p),r=rate(g,l.stat,l.k);return{...l,p,g,r}});
+  $('legs').innerHTML=`<ol class="legs">${info.map((x,n)=>`<li><div><b>${esc(x.p.name)}</b> <span class="note">${esc(x.p.team)}</span>${tag(x.p,x.g)}<br>${x.k}+ ${labOf(x.stat)}</div><div class="lv" style="color:${heatInk(x.r.pct)}">${show(x.r.pct)}<small>${x.r.h}/${x.r.n}</small></div><button class="x" type="button" data-n="${n}" aria-label="Remove leg">×</button></li>`).join('')}</ol><button class="btn2" id="clearLegs" type="button">Clear all</button>`;
+  const indep=info.reduce((a,x)=>a*x.r.pct,1);
+  // legs on the same team share games: check how often they all hit in the same game
+  const teams={};info.forEach(x=>(teams[x.p.team]=teams[x.p.team]||[]).push(x));
+  let adj=1,used=false,plo=1,phi=1;const notes=[];
+  for(const [t,ls] of Object.entries(teams)){
+    const prod=ls.reduce((a,x)=>a*x.r.pct,1);
+    const indLo=ls.reduce((a,x)=>a*wilson(x.r.h,x.r.n)[0],1),indHi=ls.reduce((a,x)=>a*wilson(x.r.h,x.r.n)[1],1);
+    if(ls.length<2){adj*=prod;plo*=indLo;phi*=indHi;continue}
+    const maps=ls.map(x=>new Map(x.g.map(gm=>[gm.date,gm])));
+    const shared=[...maps[0].keys()].filter(d=>maps.every(m=>m.has(d)));
+    const all=shared.filter(d=>ls.every((x,j)=>maps[j].get(d)[x.stat]>=x.k)).length;
+    if(shared.length>=5){adj*=all/shared.length;used=true;const w=wilson(all,shared.length);plo*=w[0];phi*=w[1];notes.push(`${esc(t)} legs all hit in the same game <b>${all} of ${shared.length}</b> times they shared the floor (${pc(all/shared.length)}), vs ${pc(prod)} if they were independent.`)}
+    else{adj*=prod;plo*=indLo;phi*=indHi;notes.push(`${esc(t)} legs have only ${shared.length} shared game${shared.length===1?'':'s'}, too few to check together, so they're treated as independent.`)}
+  }
+  const p=used?adj:indep,ret=p>0?STAKE/p:0;
+  $('pout').innerHTML=`<div class="pres">
+    <div class="big"><span class="num" style="color:${heatInk(p)}">${odds(p)}</span><span class="of">Fair odds for this ${info.length}-leg parlay</span></div>
+    <p class="ci">Chance all legs hit: <b>${p>=0.0005?(p*100).toFixed(p<0.1?1:0)+'%':'under 0.1%'}</b>${used?` · If the legs were independent: ${(indep*100).toFixed(indep<0.1?1:0)}% (${odds(indep)})`:''}</p>
+    ${notes.length?`<div class="note pnotes">${notes.map(n=>`<p>${n}</p>`).join('')}</div>`:''}
+    <div class="stake"><label>Stake<input id="stake" type="number" min="1" inputmode="decimal" value="${STAKE}"></label><p>At fair odds, a win returns <b>$${ret.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2})}</b> (profit $${Math.max(0,ret-STAKE).toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2})}).</p></div>
+  </div>`;
+  state.par={p,lo:plo,hi:phi,n:info.length,label:info.map(x=>`${x.p.name} ${x.k}+ ${STATS[x.stat].label}`).join(' · ')}}
+$('addLeg').addEventListener('click',()=>{const c=state.cur;if(!c)return;
+  if(!LEGS.some(l=>l.i===c.i&&l.stat===c.stat&&l.k===c.k))LEGS.push({...c});
+  $('addLeg').textContent='Added ✓';parlay();if(innerWidth<900)$('parlay').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+$('legs').addEventListener('click',e=>{const x=e.target.closest('.x');if(x){LEGS.splice(+x.dataset.n,1);parlay()}if(e.target.id==='clearLegs'){LEGS.length=0;parlay()}});
+$('pout').addEventListener('change',e=>{if(e.target.id==='stake'){STAKE=Math.max(1,+e.target.value||10);parlay()}});
+
+fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  THROUGH=d.through;
+  PLAYERS=d.players.map(([name,team,gs])=>({name,team,key:norm(name),games:gs.map(([date,opp,loc,min,pts,ast,reb,blk,stl,tpm])=>({date,opp,loc,min,pts,ast,reb,blk,stl,tpm,pr:pts+reb,pa:pts+ast,pra:pts+reb+ast}))}));
+  MAXGP=Math.max(1,...PLAYERS.map(p=>p.games.length));
+  const thr=fmtD(THROUGH.slice(5));
+  $('src').textContent=`2026-27 regular season · ${PLAYERS.length} players · games through ${thr} · NBA stats`;
+  $('team').innerHTML+=[...new Set(PLAYERS.map(p=>p.team))].sort().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  $('plist').innerHTML=PLAYERS.map(p=>`<option value="${esc(p.name)}">`).join('');
+  parlay();
+  const rows=grid();if(rows&&rows.length)select(rows[0].i,8,true);
+}).catch(()=>{$('gridBox').innerHTML='<div class="empty">Could not load the player data. Refresh to try again.</div>'});
+}
+</script>
+</body>
+</html>
