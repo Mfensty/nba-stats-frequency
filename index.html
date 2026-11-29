@@ -136,6 +136,13 @@ td.p .sn{display:none}
 .mclose{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--mute)}
 .amsg{min-height:1.2em;margin:12px 0 0;font-size:14px}
 .amsg.err{color:light-dark(#b3261e,#ff8a80)}.amsg.ok{color:light-dark(#1b7a3a,#5fd38a)}
+.paidicon{width:56px;height:56px;margin:4px auto 12px;border-radius:50%;border:5px solid var(--rule);border-top-color:#2e9d4f;animation:spin 1s linear infinite;box-sizing:border-box}
+.paidicon.done{animation:none;border-color:#2e9d4f;background:#2e9d4f;position:relative}
+.paidicon.done::after{content:"";position:absolute;left:15px;top:6px;width:12px;height:24px;border:solid #fff;border-width:0 5px 5px 0;transform:rotate(45deg)}
+.paidicon.wait{animation:none;border-color:var(--rule);background:var(--rule)}
+.paidicon.wait::after{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.paidicon{animation:none}}
 .perks{margin:12px 0 18px;padding-left:20px;line-height:1.7}
 @media(max-width:600px){.acct{margin-left:0;flex:1 1 100%}}
 .tabs{overflow:visible}
@@ -307,6 +314,14 @@ footer{color:var(--mute);font-size:13px}
   </form>
   <p class="amsg" id="aMsg" aria-live="polite"></p>
   <p class="note aswitch" id="aSwitch"></p>
+</div></div>
+
+<div class="modal" id="paidModal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="paidTitle" style="text-align:center">
+  <button class="mclose" type="button" aria-label="Close">×</button>
+  <div class="paidicon" id="paidIcon" aria-hidden="true"></div>
+  <h2 id="paidTitle">Payment received!</h2>
+  <p id="paidMsg">Unlocking your account. This usually takes a few seconds…</p>
+  <button class="btn" id="paidGo" type="button" hidden>Start exploring</button>
 </div></div>
 
 <div class="modal" id="payModal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="payTitle">
@@ -510,6 +525,7 @@ function openAuth(m){
   $('aPass').autocomplete=m==='login'?'current-password':'new-password';
   $('aSwitch').innerHTML=m==='login'?'New here? <button class="linkbtn" data-am="signup" type="button">Create an account</button> · <button class="linkbtn" data-am="reset" type="button">Forgot password?</button>':m==='signup'?'Already have an account? <button class="linkbtn" data-am="login" type="button">Log in</button>':m==='reset'?'<button class="linkbtn" data-am="login" type="button">Back to log in</button>':'';
   openM('authModal')}
+$('paidGo').addEventListener('click',e=>{closeM('paidModal');if(e.currentTarget.dataset.act==='login')openAuth('login')});
 $('aSwitch').addEventListener('click',e=>{const b=e.target.closest('[data-am]');if(b)openAuth(b.dataset.am)});
 $('authForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!sb){msg('Accounts are unavailable right now. Try again later.','err');return}
@@ -540,8 +556,16 @@ document.addEventListener('keydown',e=>{if(PRO||(e.key!=='Enter'&&e.key!==' '))r
   if(e.target.closest&&e.target.closest('#gridBox td.c, #tabs .tab:not([data-k="pts"])')){e.preventDefault();e.stopPropagation();openPay()}},true);
 if(sb)sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>openAuth('newpass'),0);if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(sync,0)});
 (async()=>{loadTeaser();await sync();
-  // back from Stripe checkout: wait for the payment to register
-  if(USER&&!PRO&&/stripe\.com/.test(document.referrer)){for(let i=0;i<10&&!PRO;i++){await new Promise(r=>setTimeout(r,3000));await sync()}}})();
+  const back=/[?&]paid=1/.test(location.search)||/stripe\.com/.test(document.referrer);
+  if(!back)return;
+  if(/[?&]paid=1/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
+  const icon=$('paidIcon'),title=$('paidTitle'),msgp=$('paidMsg'),go=$('paidGo');
+  const done=()=>{icon.className='paidicon done';title.textContent="You're all set!";msgp.textContent='Welcome to StatterGram Pro. Every stat, filter, player breakdown and the Parlay Simulator are now unlocked.';go.textContent='Start exploring';go.dataset.act='close';go.hidden=false};
+  openM('paidModal');
+  if(PRO){done();return}
+  if(!USER){icon.className='paidicon wait';msgp.textContent='Log in with the email you used at checkout to unlock your account.';go.textContent='Log in';go.dataset.act='login';go.hidden=false;return}
+  for(let n=0;n<20&&!PRO;n++){await new Promise(r=>setTimeout(r,3000));await sync()}
+  if(PRO)done();else{icon.className='paidicon wait';title.textContent='Almost there';msgp.textContent='Your payment went through, but unlocking is taking longer than usual. Click "Just paid? Refresh" in a minute, or email team@stattergram.com and we\'ll sort it out.';go.textContent='OK';go.dataset.act='close';go.hidden=false}})();
 }
 </script>
 </body>
