@@ -4,6 +4,8 @@ Nightly update for NBA Statistics Frequency.
 1. Downloads every NBA player's game log for the season (nba_api)
 2. Uploads it (data.json) to Supabase's private storage,
    where only paying subscribers can open it
+3. Uploads a tiny public teaser (teaser.json): the top 2 scorers'
+   points rows, shown on the landing page
 
 Needs your Supabase secret key in a file called supabase_service_key.txt
 in this folder (never upload that file anywhere; .gitignore keeps it out of GitHub).
@@ -78,22 +80,39 @@ def free_version(data: dict) -> dict:
             "players": [[n, t, [g[:5] for g in games]] for n, t, games in data["players"]]}
 
 
-def upload_full(data: dict) -> None:
+TEASER_MARKS = [20, 25, 30, 35, 40]
+
+
+def build_teaser(data: dict) -> dict:
+    max_gp = max(len(g) for _, _, g in data["players"])
+    rows = []
+    for name, team, games in data["players"]:
+        if len(games) < 0.2 * max_gp:
+            continue  # skip small samples
+        pts = [g[4] for g in games]
+        rows.append({"name": name, "team": team, "gp": len(pts),
+                     "avg": round(sum(pts) / len(pts), 1),
+                     "hits": [sum(p >= m for p in pts) for m in TEASER_MARKS]})
+    rows.sort(key=lambda r: -r["avg"])
+    return {"through": data["through"], "marks": TEASER_MARKS,
+            "total": len(data["players"]), "players": rows[:2]}
+
+
+def upload(bucket: str, name: str, payload: dict) -> None:
     key_file = HERE / "supabase_service_key.txt"
     if not key_file.exists():
         raise RuntimeError("supabase_service_key.txt is missing, so the full data could not be uploaded")
     key = key_file.read_text(encoding="utf-8").strip()
     r = requests.post(
-        f"{SUPABASE_URL}/storage/v1/object/data/data.json",
-        data=json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
+        f"{SUPABASE_URL}/storage/v1/object/{bucket}/{name}",
+        data=json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
         headers={**({"apikey": key} if key.startswith("sb_") else {"Authorization": f"Bearer {key}", "apikey": key}),
                  "Content-Type": "application/json", "x-upsert": "true",
                  "Cache-Control": "no-cache"},
         timeout=60,
     )
     if r.status_code >= 300:
-        raise RuntimeError(f"Supabase upload failed ({r.status_code}): {r.text[:200]}")
-    log("Uploaded the full data to Supabase (subscribers only).")
+        raise RuntimeError(f"Supabase upload of {name} failed ({r.status_code}): {r.text[:200]}")
 
 
 def push() -> None:
@@ -127,7 +146,10 @@ def main() -> None:
         data = build(df)
         log(f"Built the data: {len(data['players'])} players, games through {data['through']}")
         if not a.no_push:
-            upload_full(data)
+            upload("data", "data.json", data)
+            log("Uploaded the full data to Supabase (subscribers only).")
+            upload("teaser", "teaser.json", build_teaser(data))
+            log("Uploaded the landing-page teaser (top 2 scorers).")
     except Exception as e:
         log(f"FAILED: {e}")
         sys.exit(1)
