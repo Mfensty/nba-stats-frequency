@@ -108,7 +108,7 @@ def push() -> None:
     git("add", "data-free.json")
     git("commit", "-m", f"Data update {datetime.now():%Y-%m-%d}")
     # pick up any changes made on GitHub (e.g. the custom-domain CNAME file) before uploading
-    r = git("pull", "--rebase")
+    r = git("pull", "--rebase", "--autostash")
     if r.returncode != 0:
         git("rebase", "--abort")
         raise RuntimeError("git pull failed: " + r.stderr.strip())
