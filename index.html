@@ -448,7 +448,7 @@ $('pout').addEventListener('change',e=>{if(e.target.id==='stake'){STAKE=Math.max
 
 // ---- Accounts and subscription ----
 const SB_URL='https://vpelzbapdrwiovkumyyd.supabase.co',SB_KEY='sb_publishable__likEcDm986RwzSdJThVxg_pWABHVRQ';
-const PAY_LINK='https://buy.stripe.com/14A9AMe2U68t25d7r14ow00',PORTAL='https://billing.stripe.com/p/login/14A9AMe2U68t25d7r14ow00';
+const PAY_LINK='https://buy.stripe.com/6oU5kw0c41Sd119h1B4ow02',PORTAL='https://billing.stripe.com/p/login/fZu5kw5wocwRcJR5iT4ow01';
 let sb=null;try{sb=window.supabase&&window.supabase.createClient(SB_URL,SB_KEY)}catch(e){sb=null}
 let MODE=null,authMode='login';
 const store={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
