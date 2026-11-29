@@ -11,6 +11,10 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Barlow,system-ui,sans-serif}
 .wrap{max-width:780px;margin:0 auto;padding:32px 18px 60px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+.bar .top{margin-bottom:0}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--panel);border:1px solid var(--rule);color:var(--ink);text-decoration:none;font-weight:600}
+.back:hover{border-color:var(--ink)}
 .top{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;margin-bottom:24px}
 .top img{width:44px;height:44px}
 .wm{font-family:Orbitron,sans-serif;font-weight:700;letter-spacing:.1em;font-size:20px}.wm span{color:light-dark(#2e9d4f,#3fb866)}
@@ -27,7 +31,8 @@ footer{color:var(--mute);font-size:14px;margin-top:22px}
 </style>
 </head>
 <body><div class="wrap">
-<a class="top" href="./"><img src="favicon.svg" alt=""><span class="wm">STATTER<span>GRAM</span></span></a>
+<div class="bar"><a class="top" href="./"><img src="favicon.svg" alt=""><span class="wm">STATTER<span>GRAM</span></span></a>
+<a class="back" id="back" href="./">&larr; Back to Main Page</a></div>
 <main class="doc">
 <h1>Terms of Service</h1>
 <p class="eff">Effective November 29, 2026</p>
@@ -116,4 +121,12 @@ footer{color:var(--mute);font-size:14px;margin-top:22px}
 <p>Questions? Email <a href="mailto:team@stattergram.com">team@stattergram.com</a>.</p>
 </main>
 <footer><a href="./">Home</a> · <a href="terms.html">Terms of Service</a> · <a href="privacy.html">Privacy Policy</a> · <a href="mailto:team@stattergram.com">team@stattergram.com</a></footer>
-</div></body></html>
+</div>
+<script>
+{
+const b=document.getElementById('back');
+let same=false;try{same=!!document.referrer&&new URL(document.referrer).host===location.host}catch(e){}
+if(same&&history.length>1)b.addEventListener('click',e=>{e.preventDefault();history.back()});
+}
+</script>
+</body></html>
