@@ -143,6 +143,9 @@ td.p .sn{display:none}
 .paidicon.wait::after{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.paidicon{animation:none}}
+footer a{color:inherit}
+.renew{margin:8px 0 6px}
+.agree{margin:10px 0 0;font-size:13px}
 .perks{margin:12px 0 18px;padding-left:20px;line-height:1.7}
 @media(max-width:600px){.acct{margin-left:0;flex:1 1 100%}}
 .tabs{overflow:visible}
@@ -226,7 +229,8 @@ footer{color:var(--mute);font-size:13px}
   <div class="lhero">
     <h2 class="lh">How often does he really hit it?</h2>
     <p class="lsub">StatterGram shows how often every NBA player reaches every stat mark, from 10+ points to 45+ PRA, out of the games he actually played. Updated every night.</p>
-    <div class="lcta"><button class="btn subBtn" type="button">Subscribe · $3/month</button><span class="note">Cancel anytime.</span></div>
+    <div class="lcta"><button class="btn subBtn" type="button">Subscribe · $3/month</button></div>
+    <p class="note renew">$3.00/month, renews automatically until you cancel. Cancel anytime with Manage subscription. <a href="terms.html">Terms</a></p>
     <p class="note" id="landLogin">Already a subscriber? <button class="linkbtn loginBtn" type="button">Log in</button></p>
     <p class="note" id="landWho" hidden></p>
   </div>
@@ -278,6 +282,7 @@ footer{color:var(--mute);font-size:13px}
   <h2>Player Statistics and Parlay Simulator</h2>
   <p>Any player, any stat, any number: hit rate, 95% range, splits for Last 5, Last 10, Home and Away, a game-by-game log, and fair odds for any parlay you build.</p>
   <button class="btn subBtn" type="button">Subscribe · $3/month</button>
+  <p class="note renew">$3.00/month, renews automatically until you cancel. Cancel anytime. <a href="terms.html">Terms</a></p>
   <p class="note" id="pwLogin">Already a subscriber? <button class="linkbtn loginBtn" type="button">Log in</button></p>
 </div>
 <div class="card merged" id="playerCard">
@@ -312,6 +317,7 @@ footer{color:var(--mute);font-size:13px}
     <label id="passRow">Password<input id="aPass" type="password" autocomplete="current-password" minlength="8"></label>
     <button class="btn" id="aGo" type="submit">Log in</button>
   </form>
+  <p class="note agree" id="aAgree" hidden>By creating an account, you confirm you are 18 or older and agree to the <a href="terms.html" target="_blank">Terms of Service</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</p>
   <p class="amsg" id="aMsg" aria-live="polite"></p>
   <p class="note aswitch" id="aSwitch"></p>
 </div></div>
@@ -329,10 +335,11 @@ footer{color:var(--mute);font-size:13px}
   <h2 id="payTitle">Unlock StatterGram</h2>
   <ul class="perks"><li>All 9 stats, including P+R, P+A and PRA</li><li>Last 5, Last 10, Home and Away views</li><li>Fair odds for every mark</li><li>Individual player breakdowns and splits</li><li>The Parlay Simulator</li></ul>
   <button class="btn subBtn" type="button">Subscribe · $3/month</button>
+  <p class="note renew">$3.00/month, renews automatically until you cancel. Cancel anytime. <a href="terms.html" target="_blank">Terms</a></p>
   <p class="note" id="payLogin">Already a subscriber? <button class="linkbtn loginBtn" type="button">Log in</button></p>
 </div></div>
 
-<footer class="band" style="padding-top:0"><div class="wrap">© StatterGram. For informational and entertainment purposes only. Not betting advice. Past results don't predict future games. Data: NBA stats game logs via nba_api.</div></footer>
+<footer class="band" style="padding-top:0"><div class="wrap">© StatterGram. For informational and entertainment purposes only. Not betting advice. Past results don't predict future games. Not affiliated with the NBA. · <a href="terms.html">Terms of Service</a> · <a href="privacy.html">Privacy Policy</a> · <a href="mailto:team@stattergram.com">team@stattergram.com</a> · Problem gambling? Call 1-800-GAMBLER.</div></footer>
 
 <script>
 {
@@ -521,7 +528,7 @@ function openAuth(m){
   authMode=m;closeM('payModal');msg('');
   const T={login:['Log in','Welcome back.','Log in'],signup:['Create your account',store.get('sg_after')==='subscribe'?'Create a free account first. Next you\'ll go to secure checkout for $3/month.':'Free to create. Subscribe any time for $3/month.','Create account'],reset:['Reset your password','We\'ll email you a link to set a new password.','Send reset link'],newpass:['Set a new password','Choose a new password (at least 8 characters).','Save password']}[m];
   $('authTitle').textContent=T[0];$('authLead').textContent=T[1];$('aGo').textContent=T[2];
-  $('emailRow').hidden=m==='newpass';$('passRow').hidden=m==='reset';$('aEmail').required=m!=='newpass';
+  $('aAgree').hidden=m!=='signup';$('emailRow').hidden=m==='newpass';$('passRow').hidden=m==='reset';$('aEmail').required=m!=='newpass';
   $('aPass').autocomplete=m==='login'?'current-password':'new-password';
   $('aSwitch').innerHTML=m==='login'?'New here? <button class="linkbtn" data-am="signup" type="button">Create an account</button> · <button class="linkbtn" data-am="reset" type="button">Forgot password?</button>':m==='signup'?'Already have an account? <button class="linkbtn" data-am="login" type="button">Log in</button>':m==='reset'?'<button class="linkbtn" data-am="login" type="button">Back to log in</button>':'';
   openM('authModal')}
