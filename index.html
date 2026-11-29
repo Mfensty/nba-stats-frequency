@@ -3,18 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Statistics Frequency</title>
+<title>StatterGram · NBA Statistics Frequency</title>
+<meta name="description" content="StatterGram: how often every NBA player hits each stat mark, with splits, fair odds and a parlay simulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#232427">
 <style>
 /* VOICE: confident sports-desk utility, numbers first, no fluff.
    IDEA: the printed box score on a newspaper sports page, ruled and dense.
    PICTURE: the threshold grid itself, heat-shaded like a hot/cold chart.
    COLOUR and TYPE: chalk-white ground, black ink, basketball orange accent; Barlow Condensed numerals + Barlow.
-   LAYOUT: title + controls, the grid as hero, then player card and parlay simulator side by side. */
+   LAYOUT: title + controls, the grid as hero, player card and parlay on their own tab. */
 :root{color-scheme:light dark;
---bg:light-dark(#f5f4f1,#121212);--panel:light-dark(#ffffff,#1c1c1c);--ink:light-dark(#111111,#f1efea);
---mute:light-dark(#5e5b55,#a8a49c);--rule:light-dark(#d9d6cf,#343230);--acc:#3b7ddd;--accInk:light-dark(#1f5fbf,#7fb0ff);
+--bg:light-dark(#e4e5e7,#232427);--panel:light-dark(#ffffff,#2e3034);--ink:light-dark(#111111,#f1efea);
+--mute:light-dark(#5e5b55,#a8a49c);--rule:light-dark(#cdd0d4,#45484d);--acc:#3b7ddd;--accInk:light-dark(#1f5fbf,#7fb0ff);
 --hit:light-dark(#2e9d4f,#3fb866);--miss:light-dark(#f3c9c4,#5a2a26)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -23,7 +27,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system
 .wrap{max-width:1240px;margin:0 auto}
 h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
 h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
-h1 span{color:var(--acc)}
+h1 span{color:var(--acc)}.brand{letter-spacing:-0.01em}.tagline{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:24px;font-weight:600;margin:2px 0 8px;color:var(--ink)}
 h2{font-size:28px;line-height:1.1;margin:0 0 4px;font-weight:600}
 .lede{color:var(--mute);margin:6px 0 0;max-width:68ch}
 .note{font-size:13px;color:var(--mute)}
@@ -63,6 +67,43 @@ td.c.sel{box-shadow:inset 0 0 0 3px var(--ink)}
 .bet{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}.bet h3{font-family:'Barlow Condensed';font-size:22px;font-weight:600;margin:0 0 4px}.bet label{max-width:200px}
 .betall{grid-column:1/-1;padding:22px!important;border-top:2px solid var(--ink)}.betall h2{margin-bottom:10px}.bwhat{font-weight:600;margin:12px 0 2px}.bodds{max-width:220px;margin-top:10px}#bverd{max-width:720px}
 .k2{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sph{font-family:'Barlow Condensed';font-size:20px;font-weight:600;margin:14px 0 6px}.splits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}.splits div{padding:8px 6px;text-align:center;line-height:1.2}.splits .sl{display:block;font-size:13px;color:var(--mute)}.splits b{display:block;font-family:'Barlow Condensed';font-size:22px;font-weight:600}.splits .fr{font-size:13px;color:var(--mute)}@media(max-width:420px){.splits b{font-size:18px}.splits .sl,.splits .fr{font-size:12px}}
+.hdr{padding-bottom:14px}
+.brandrow{display:flex;align-items:center;gap:16px}
+.brandlink{display:block;flex:none;line-height:0}
+.brandlink svg{width:64px;height:64px}
+.brandtext{height:64px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.wm{font-family:Orbitron,"Barlow Condensed",sans-serif;font-weight:700;font-size:28px;letter-spacing:.1em;line-height:1.1;margin:0}
+.wm span{color:light-dark(#2e9d4f,#3fb866)}
+.hdr .tagline{margin:0;font-size:17px;line-height:1.2}
+.pnav{display:flex;gap:6px;margin-top:18px;flex-wrap:wrap}
+.pnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;text-decoration:none;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--rule)}
+.pnav a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.shared{margin-top:16px}
+.msort{display:none}
+td.p .mstat{display:none;color:var(--mute);font-size:13px}
+@media(max-width:600px){
+ .brandlink svg{width:48px;height:48px}.brandrow{gap:12px}.brandtext{height:48px;gap:2px}.wm{font-size:20px}.hdr .tagline{font-size:13px}
+ .tabs{flex-wrap:wrap;overflow:visible;border-bottom:0;gap:6px}
+ .tab{border:1px solid var(--rule);border-radius:999px;margin:0;font-size:17px;padding:6px 14px;min-height:40px}
+ .tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ .controls>*{flex:1 1 140px}
+ .msort{display:block}
+ #gridBox{overflow:visible}
+ #gridBox table{background:transparent;display:block}
+ #gridBox thead{display:none}
+ #gridBox tbody{display:grid;gap:8px}
+ #gridBox tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:10px;border-radius:10px;background:var(--panel)}
+ #gridBox td{border:0;padding:5px 2px;text-align:center;position:static;white-space:normal}
+ #gridBox td.p{grid-column:1/-1;text-align:left;background:transparent;padding:0 0 4px}
+ #gridBox td.p small,#gridBox td.p .mstat{display:inline;margin-right:8px}
+ #gridBox td.gp{display:none}
+ #gridBox td.c{border-radius:6px}
+ #gridBox td.c::before{content:attr(data-t);display:block;font-size:12px;font-weight:600;color:var(--ink);opacity:.7}
+ #gridBox td.c .pc{font-size:17px}
+ #gridBox td.c .fr{font-size:12px}
+}
+.card.merged{padding:0}
+@media(max-width:600px){.merged>div{padding:18px 16px}.seg button{flex:1}}
 .small{display:inline-block;font-size:12px;font-weight:600;color:#3d3200;background:#f7d433;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
 .empty{padding:28px;text-align:center;color:var(--mute);background:var(--panel)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
@@ -100,27 +141,38 @@ footer{color:var(--mute);font-size:13px}
 </style>
 </head>
 <body>
-<header class="band"><div class="wrap">
-  <h1>NBA Statistics Frequency</h1>
-  <p class="lede">Pick a stat, then see how often each player reached each mark, out of the games he actually played. Click a column to sort by it, or any cell to break it down below.</p>
+<header class="band hdr"><div class="wrap">
+  <div class="brandrow">
+    <a class="brandlink" href="#grid" aria-label="StatterGram home"><svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="ghd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient></defs><rect width="100" height="100" rx="22" fill="url(#ghd)"/><rect x="0.4" y="0.4" width="99.2" height="99.2" rx="21.6" fill="none" stroke="#555555" stroke-width="0.8"/><path d="M42.25 12.79 L45.80 16.33 L45.80 24.21 L36.51 24.21 L32.96 20.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 12.79 L56.42 16.33 L56.42 24.21 L47.13 24.21 L43.58 20.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 12.79 L67.04 16.33 L67.04 24.21 L57.75 24.21 L54.20 20.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M74.11 12.79 L77.66 16.33 L77.66 24.21 L68.37 24.21 L64.82 20.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M31.63 21.79 L35.18 25.33 L35.18 33.21 L25.89 33.21 L22.34 29.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 21.79 L45.80 25.33 L45.80 33.21 L36.51 33.21 L32.96 29.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 21.79 L56.42 25.33 L56.42 33.21 L47.13 33.21 L43.58 29.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 21.79 L67.04 25.33 L67.04 33.21 L57.75 33.21 L54.20 29.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M74.11 21.79 L77.66 25.33 L77.66 33.21 L68.37 33.21 L64.82 29.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M31.63 30.79 L35.18 34.33 L35.18 42.21 L25.89 42.21 L22.34 38.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 30.79 L45.80 34.33 L45.80 42.21 L36.51 42.21 L32.96 38.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M31.63 39.79 L35.18 43.33 L35.18 51.21 L25.89 51.21 L22.34 47.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 39.79 L45.80 43.33 L45.80 51.21 L36.51 51.21 L32.96 47.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 39.79 L56.42 43.33 L56.42 51.21 L47.13 51.21 L43.58 47.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 39.79 L67.04 43.33 L67.04 51.21 L57.75 51.21 L54.20 47.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 48.79 L45.80 52.33 L45.80 60.21 L36.51 60.21 L32.96 56.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 48.79 L56.42 52.33 L56.42 60.21 L47.13 60.21 L43.58 56.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 48.79 L67.04 52.33 L67.04 60.21 L57.75 60.21 L54.20 56.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M74.11 48.79 L77.66 52.33 L77.66 60.21 L68.37 60.21 L64.82 56.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 57.79 L67.04 61.33 L67.04 69.21 L57.75 69.21 L54.20 65.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M74.11 57.79 L77.66 61.33 L77.66 69.21 L68.37 69.21 L64.82 65.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M31.63 66.79 L35.18 70.33 L35.18 78.21 L25.89 78.21 L22.34 74.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 66.79 L45.80 70.33 L45.80 78.21 L36.51 78.21 L32.96 74.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 66.79 L56.42 70.33 L56.42 78.21 L47.13 78.21 L43.58 74.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 66.79 L67.04 70.33 L67.04 78.21 L57.75 78.21 L54.20 74.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M74.11 66.79 L77.66 70.33 L77.66 78.21 L68.37 78.21 L64.82 74.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M31.63 75.79 L35.18 79.33 L35.18 87.21 L25.89 87.21 L22.34 83.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 75.79 L45.80 79.33 L45.80 87.21 L36.51 87.21 L32.96 83.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 75.79 L56.42 79.33 L56.42 87.21 L47.13 87.21 L43.58 83.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 75.79 L67.04 79.33 L67.04 87.21 L57.75 87.21 L54.20 83.67 Z" fill="#ffffff" fill-opacity="0.28"/><rect x="34.38" y="14.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="14.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="14.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="66.24" y="14.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="23.76" y="23.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="23.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="23.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="23.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="66.24" y="23.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="23.76" y="32.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="32.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="23.76" y="41.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="41.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="41.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="41.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="50.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="50.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="50.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="66.24" y="50.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="59.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="66.24" y="59.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="23.76" y="68.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="68.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="68.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="68.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="66.24" y="68.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="23.76" y="77.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="77.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="77.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="77.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="32.96" y="12.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="12.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="12.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="64.82" y="12.79" width="9.29" height="7.88" rx="1.58" fill="#c0392b"/><rect x="22.34" y="21.79" width="9.29" height="7.88" rx="1.58" fill="#2e9d4f"/><rect x="32.96" y="21.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="21.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="21.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="64.82" y="21.79" width="9.29" height="7.88" rx="1.58" fill="#c0392b"/><rect x="22.34" y="30.79" width="9.29" height="7.88" rx="1.58" fill="#2e9d4f"/><rect x="32.96" y="30.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="22.34" y="39.79" width="9.29" height="7.88" rx="1.58" fill="#2e9d4f"/><rect x="32.96" y="39.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="39.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="39.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="32.96" y="48.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="48.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="48.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="64.82" y="48.79" width="9.29" height="7.88" rx="1.58" fill="#c0392b"/><rect x="54.20" y="57.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="64.82" y="57.79" width="9.29" height="7.88" rx="1.58" fill="#c0392b"/><rect x="22.34" y="66.79" width="9.29" height="7.88" rx="1.58" fill="#2e9d4f"/><rect x="32.96" y="66.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="66.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="66.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="64.82" y="66.79" width="9.29" height="7.88" rx="1.58" fill="#c0392b"/><rect x="22.34" y="75.79" width="9.29" height="7.88" rx="1.58" fill="#2e9d4f"/><rect x="32.96" y="75.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="75.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="75.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/></svg></a>
+    <div class="brandtext"><h1 class="wm">STATTER<span>GRAM</span></h1><p class="tagline">NBA Statistics Frequency</p></div>
+  </div>
+  <nav class="pnav" aria-label="Sections"><a href="#grid" data-v="grid">Frequency Grid</a><a href="#player" data-v="player">Player Statistics / Parlay Simulator</a></nav>
+</div></header>
+
+<main>
+<div id="view-grid">
+<section class="band" style="padding-top:0"><div class="wrap">
+  <p class="lede">Pick a stat, then see how often each player reached each mark, out of the games he actually played. Sort by any column, or tap a cell to open that player's full breakdown.</p>
   <p class="note" id="src">2026-27 regular season · NBA stats</p>
-  <div class="controls">
-    <input id="q" type="search" placeholder="Search player name" aria-label="Search player name">
-    <select id="team" aria-label="Team"><option value="all">All teams</option></select>
+  <div class="controls shared">
     <select id="win" aria-label="Games window"><option value="all">2026-2027 Season</option><option value="10">Last 10 games</option><option value="5">Last 5 games</option></select>
     <select id="loc" aria-label="Home or away"><option value="all">Home &amp; Away</option><option value="H">Home only</option><option value="A">Away only</option></select>
     <div class="seg" role="group" aria-label="Show as"><button type="button" data-f="pct" aria-pressed="true">%</button><button type="button" data-f="odds" aria-pressed="false">Odds</button></div>
   </div>
+  <div class="controls" style="margin-top:10px">
+    <input id="q" type="search" placeholder="Search player name" aria-label="Search player name">
+    <select id="team" aria-label="Team"><option value="all">All teams</option></select>
+    <select id="msort" class="msort" aria-label="Sort by"></select>
+  </div>
   <div class="tabs" role="tablist" id="tabs"></div>
-</div></header>
-
-<section class="band" style="padding-top:0"><div class="wrap">
-  <p id="viewing" class="viewing"></p>
+  <p id="viewing" class="viewing" style="margin-top:16px"></p>
   <div class="scroll" id="gridBox"><div class="empty">Loading players…</div></div>
   <div id="moreBox"></div>
   <div class="note keyl" style="margin-top:8px"><p><span class="small">Small Sample Size</span> = <span id="smallNote"></span></p><p id="insufNote"></p><p id="oddsNote"></p></div>
 </div></section>
+</div>
 
+<div id="view-player" hidden>
 <section class="band" style="padding-top:0"><div class="wrap"><div class="card merged">
   <div id="look">
     <h2>Individual Player Statistics</h2>
@@ -132,7 +184,7 @@ footer{color:var(--mute);font-size:13px}
     </form>
     <datalist id="plist"></datalist>
     <div id="lout"></div>
-        <button class="btn" id="addLeg" type="button" style="margin-top:16px" disabled>Add to parlay</button>
+    <button class="btn" id="addLeg" type="button" style="margin-top:16px" disabled>Add to parlay</button>
   </div>
   <div id="parlay">
     <h2>Parlay Simulator</h2>
@@ -141,8 +193,10 @@ footer{color:var(--mute);font-size:13px}
     <div id="pout"></div>
   </div>
 </div></div></section>
+</div>
+</main>
 
-<footer class="band" style="padding-top:0"><div class="wrap">For informational and entertainment purposes only. Not betting advice. Past results don't predict future games. Data: NBA stats game logs via nba_api.</div></footer>
+<footer class="band" style="padding-top:0"><div class="wrap">© StatterGram. For informational and entertainment purposes only. Not betting advice. Past results don't predict future games. Data: NBA stats game logs via nba_api.</div></footer>
 
 <script>
 {
@@ -189,11 +243,12 @@ function grid(){
   $('smallNote').textContent=`has played fewer than 20% of the most games anyone has played this season (${MAXGP}), so read with caution. Tagged players sort to the bottom.`;
   $('insufNote').innerHTML=state.win==='all'?'':`${INSUF} = has played fewer than ${state.win} games${state.loc!=='all'?(state.loc==='H'?' at home':' away'):''}, so this isn't a true last ${state.win}.`;
   if(!rows.length){$('gridBox').innerHTML=`<div class="empty">No player matches these filters${state.q?` and “${esc(state.q)}”`:''}.</div>`;$('moreBox').innerHTML='';return}
+  $('msort').innerHTML=[['avg','Sort: Average'],['gp','Sort: Games played'],['name','Sort: Name'],...th.map(t=>[t,'Sort: '+t+'+ hit rate'])].map(([v,l])=>`<option value="${v}"${String(k)===String(v)?' selected':''}>${l}</option>`).join('');
   const shown=rows.slice(0,state.limit),hd=(kk,t)=>`<th class="sortable${k===kk?' sorted':''}" data-sort="${kk}" tabindex="0" aria-sort="${k===kk?'descending':'none'}">${t}${k===kk?' ↓':''}</th>`;
   $('gridBox').innerHTML=`<table><thead><tr>${hd('name','Player')}${hd('gp','GP')}${hd('avg','Avg')}${th.map(t=>hd(t,t+'+')).join('')}</tr></thead><tbody>${shown.map(({p,i,g})=>{
-    return`<tr><td class="p"><b>${esc(p.name)}${tag(p,g)}</b><small>${esc(p.team)}</small></td><td class="gp">${g.length}</td><td class="gp">${mean(g.map(x=>x[st])).toFixed(1)}</td>${th.map(t=>{const r=rate(g,st,t);
+    return`<tr><td class="p"><b>${esc(p.name)}${tag(p,g)}</b><small>${esc(p.team)}</small><span class="mstat">${g.length} GP · ${mean(g.map(x=>x[st])).toFixed(1)} avg</span></td><td class="gp">${g.length}</td><td class="gp">${mean(g.map(x=>x[st])).toFixed(1)}</td>${th.map(t=>{const r=rate(g,st,t);
       const sel=state.sel&&state.sel.i===i&&state.sel.stat===st&&state.sel.k===t;
-      return`<td class="c${sel?' sel':''}" tabindex="0" data-i="${i}" data-k="${t}" style="background:${heat(r.pct)}"><span class="pc"${state.fmt==='odds'&&(r.pct>=1||r.pct<=0)?' title="No fair odds at 0% or 100%"':''}>${show(r.pct)}</span><span class="fr">${r.h}/${r.n}</span></td>`}).join('')}</tr>`}).join('')}</tbody></table>`;
+      return`<td class="c${sel?' sel':''}" tabindex="0" data-i="${i}" data-k="${t}" data-t="${t}+" style="background:${heat(r.pct)}"><span class="pc"${state.fmt==='odds'&&(r.pct>=1||r.pct<=0)?' title="No fair odds at 0% or 100%"':''}>${show(r.pct)}</span><span class="fr">${r.h}/${r.n}</span></td>`}).join('')}</tr>`}).join('')}</tbody></table>`;
   $('moreBox').innerHTML=`<p class="note" style="text-align:center;margin:10px 0 0">Showing ${shown.length} of ${rows.length} players</p>${rows.length>state.limit?'<button class="btn2 more" id="more" type="button">Show 25 more</button>':''}`;
   return rows}
 
@@ -209,11 +264,15 @@ function lookup(){
   <h3 class="sph">Splits</h3>
   <div class="splits">${[['Season',filt(p,'all','all')],['Last 10',filt(p,'10','all')],['Last 5',filt(p,'5','all')],['Home',filt(p,'all','H')],['Away',filt(p,'all','A')]].map(([n,gg])=>{const q=rate(gg,stat,k);return`<div style="background:${gg.length?heat(q.pct):'var(--panel)'}"><span class="sl">${n}</span><b>${gg.length?show(q.pct):'–'}</b><span class="fr">${q.h}/${q.n}</span></div>`}).join('')}</div>
   <div class="strip">${g.map(x=>`<div class="gw" title="${esc(fmtD(x.date))} ${x.loc==='H'?'vs':'@'} ${esc(x.opp)}: ${x[stat]} ${lab}, ${x.min} min"><div class="g${x[stat]>=k?' h':''}">${x[stat]}</div><span class="o${x.loc==='A'?' a':''}">${x.loc==='A'?'@':''}${esc(x.opp)}</span></div>`).join('')}</div>
-  <div class="legend"><span><i style="background:var(--hit)"></i>Hit</span><span><i style="background:var(--miss)"></i>Missed</span><span>Oldest → newest${state.win!=='all'||state.loc!=='all'?' · filters above apply':''}</span></div></div>`;
+  <div class="legend"><span><i style="background:var(--hit)"></i>Hit</span><span><i style="background:var(--miss)"></i>Missed</span><span>Oldest → newest${state.win!=='all'||state.loc!=='all'?` · showing the grid's ${state.win==='all'?'season':'last '+state.win+' games'}${state.loc==='H'?', home only':state.loc==='A'?', away only':''} view`:''}</span></div></div>`;
   state.cur={i:PLAYERS.indexOf(p),stat,k,r,lo,hi};$('addLeg').disabled=false;$('addLeg').textContent='Add to parlay'}
 
-function select(i,k,quiet){const p=PLAYERS[i];state.sel={i,stat:state.stat,k};$('lp').value=p.name;$('ls').value=state.stat;$('ln').value=k;grid();lookup();if(!quiet&&innerWidth<900)$('look').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function select(i,k,quiet){const p=PLAYERS[i];state.sel={i,stat:state.stat,k};$('lp').value=p.name;$('ls').value=state.stat;$('ln').value=k;grid();lookup();if(!quiet){if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}}
 const regrid=()=>{state.limit=25;grid()};
+function view(v){v=v==='player'?'player':'grid';$('view-grid').hidden=v!=='grid';$('view-player').hidden=v!=='player';document.querySelectorAll('.pnav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+addEventListener('hashchange',()=>{view(location.hash.slice(1));scrollTo(0,0)});
+view(location.hash.slice(1));
+$('msort').addEventListener('change',e=>{const v=e.target.value;state.sort={k:isNaN(+v)?v:+v};regrid()});
 
 $('tabs').innerHTML=Object.entries(STATS).map(([k,v])=>`<button class="tab" role="tab" data-k="${k}" aria-selected="${k===state.stat}">${v.label}</button>`).join('');
 $('ls').innerHTML=Object.entries(STATS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
