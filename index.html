@@ -10,6 +10,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#232427">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <style>
 /* VOICE: confident sports-desk utility, numbers first, no fluff.
    IDEA: the printed box score on a newspaper sports page, ruled and dense.
@@ -110,6 +111,33 @@ td.p .sn{display:none}
 }
 .card.merged{padding:0}
 @media(max-width:600px){.merged>div{padding:18px 16px}.seg button{flex:1}}
+[hidden]{display:none!important}
+.brandrow{flex-wrap:wrap}
+.acct{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
+.acct .who{color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct .pro{background:#2e9d4f;color:#fff;border-radius:999px;padding:2px 10px;font-weight:700;font-size:12px;letter-spacing:.06em}
+.btn.sm,.btn2.sm{min-height:40px;padding:0 14px;font-size:14px}
+.linkbtn{background:none;border:0;padding:0;color:var(--accInk);text-decoration:underline;cursor:pointer;font:inherit}
+.freebar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--rule);border-left:5px solid #2e9d4f;border-radius:10px;padding:14px 18px;margin:0 0 18px}
+.freebar div{flex:1 1 320px}
+.shared{position:relative}
+.shared.locked>:not(.lockover){opacity:.5}
+.lockover{position:absolute;inset:0;z-index:2;background:transparent;border:0;cursor:pointer}
+.tabs{flex-wrap:wrap}
+.tab .lk{font-family:Barlow,sans-serif;font-size:10px;font-weight:700;letter-spacing:.06em;margin-left:5px;padding:1px 5px;border-radius:4px;background:var(--rule);color:var(--mute);vertical-align:3px}
+.paywall{max-width:640px;margin:0 auto;text-align:left}
+.paywall h2{font-size:30px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{position:relative;background:var(--panel);color:var(--ink);border-radius:14px;padding:26px 24px 20px;width:min(420px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.mbox h2{margin:0 0 6px;font-size:28px}
+.mbox form{display:grid;gap:12px;margin-top:14px}
+.mbox .btn{width:100%;margin-top:4px}
+.mclose{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--mute)}
+.amsg{min-height:1.2em;margin:12px 0 0;font-size:14px}
+.amsg.err{color:light-dark(#b3261e,#ff8a80)}.amsg.ok{color:light-dark(#1b7a3a,#5fd38a)}
+.perks{margin:12px 0 18px;padding-left:20px;line-height:1.7}
+@media(max-width:600px){.acct{margin-left:0;flex:1 1 100%}}
 .small{display:inline-block;font-size:12px;font-weight:600;color:#3d3200;background:#f7d433;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
 .empty{padding:28px;text-align:center;color:var(--mute);background:var(--panel)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
@@ -151,6 +179,7 @@ footer{color:var(--mute);font-size:13px}
   <div class="brandrow">
     <a class="brandlink" href="#grid" aria-label="StatterGram home"><svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="ghd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient></defs><rect width="100" height="100" rx="22" fill="url(#ghd)"/><rect x="0.4" y="0.4" width="99.2" height="99.2" rx="21.6" fill="none" stroke="#555555" stroke-width="0.8"/><path d="M42.25 12.79 L45.80 16.33 L45.80 24.21 L36.51 24.21 L32.96 20.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 12.79 L56.42 16.33 L56.42 24.21 L47.13 24.21 L43.58 20.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 12.79 L67.04 16.33 L67.04 24.21 L57.75 24.21 L54.20 20.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M74.11 12.79 L77.66 16.33 L77.66 24.21 L68.37 24.21 L64.82 20.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M31.63 21.79 L35.18 25.33 L35.18 33.21 L25.89 33.21 L22.34 29.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 21.79 L45.80 25.33 L45.80 33.21 L36.51 33.21 L32.96 29.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 21.79 L56.42 25.33 L56.42 33.21 L47.13 33.21 L43.58 29.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 21.79 L67.04 25.33 L67.04 33.21 L57.75 33.21 L54.20 29.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M74.11 21.79 L77.66 25.33 L77.66 33.21 L68.37 33.21 L64.82 29.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M31.63 30.79 L35.18 34.33 L35.18 42.21 L25.89 42.21 L22.34 38.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 30.79 L45.80 34.33 L45.80 42.21 L36.51 42.21 L32.96 38.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M31.63 39.79 L35.18 43.33 L35.18 51.21 L25.89 51.21 L22.34 47.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 39.79 L45.80 43.33 L45.80 51.21 L36.51 51.21 L32.96 47.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 39.79 L56.42 43.33 L56.42 51.21 L47.13 51.21 L43.58 47.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 39.79 L67.04 43.33 L67.04 51.21 L57.75 51.21 L54.20 47.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 48.79 L45.80 52.33 L45.80 60.21 L36.51 60.21 L32.96 56.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 48.79 L56.42 52.33 L56.42 60.21 L47.13 60.21 L43.58 56.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 48.79 L67.04 52.33 L67.04 60.21 L57.75 60.21 L54.20 56.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M74.11 48.79 L77.66 52.33 L77.66 60.21 L68.37 60.21 L64.82 56.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 57.79 L67.04 61.33 L67.04 69.21 L57.75 69.21 L54.20 65.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M74.11 57.79 L77.66 61.33 L77.66 69.21 L68.37 69.21 L64.82 65.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M31.63 66.79 L35.18 70.33 L35.18 78.21 L25.89 78.21 L22.34 74.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 66.79 L45.80 70.33 L45.80 78.21 L36.51 78.21 L32.96 74.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 66.79 L56.42 70.33 L56.42 78.21 L47.13 78.21 L43.58 74.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 66.79 L67.04 70.33 L67.04 78.21 L57.75 78.21 L54.20 74.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M74.11 66.79 L77.66 70.33 L77.66 78.21 L68.37 78.21 L64.82 74.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M31.63 75.79 L35.18 79.33 L35.18 87.21 L25.89 87.21 L22.34 83.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M42.25 75.79 L45.80 79.33 L45.80 87.21 L36.51 87.21 L32.96 83.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M52.87 75.79 L56.42 79.33 L56.42 87.21 L47.13 87.21 L43.58 83.67 Z" fill="#ffffff" fill-opacity="0.28"/><path d="M63.49 75.79 L67.04 79.33 L67.04 87.21 L57.75 87.21 L54.20 83.67 Z" fill="#ffffff" fill-opacity="0.28"/><rect x="34.38" y="14.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="14.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="14.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="66.24" y="14.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="23.76" y="23.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="23.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="23.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="23.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="66.24" y="23.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="23.76" y="32.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="32.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="23.76" y="41.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="41.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="41.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="41.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="50.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="50.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="50.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="66.24" y="50.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="59.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="66.24" y="59.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="23.76" y="68.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="68.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="68.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="68.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="66.24" y="68.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="23.76" y="77.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="34.38" y="77.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="45.00" y="77.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="55.62" y="77.21" width="9.29" height="7.88" rx="1.58" fill="#808080"/><rect x="32.96" y="12.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="12.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="12.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="64.82" y="12.79" width="9.29" height="7.88" rx="1.58" fill="#c0392b"/><rect x="22.34" y="21.79" width="9.29" height="7.88" rx="1.58" fill="#2e9d4f"/><rect x="32.96" y="21.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="21.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="21.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="64.82" y="21.79" width="9.29" height="7.88" rx="1.58" fill="#c0392b"/><rect x="22.34" y="30.79" width="9.29" height="7.88" rx="1.58" fill="#2e9d4f"/><rect x="32.96" y="30.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="22.34" y="39.79" width="9.29" height="7.88" rx="1.58" fill="#2e9d4f"/><rect x="32.96" y="39.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="39.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="39.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="32.96" y="48.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="48.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="48.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="64.82" y="48.79" width="9.29" height="7.88" rx="1.58" fill="#c0392b"/><rect x="54.20" y="57.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="64.82" y="57.79" width="9.29" height="7.88" rx="1.58" fill="#c0392b"/><rect x="22.34" y="66.79" width="9.29" height="7.88" rx="1.58" fill="#2e9d4f"/><rect x="32.96" y="66.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="66.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="66.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/><rect x="64.82" y="66.79" width="9.29" height="7.88" rx="1.58" fill="#c0392b"/><rect x="22.34" y="75.79" width="9.29" height="7.88" rx="1.58" fill="#2e9d4f"/><rect x="32.96" y="75.79" width="9.29" height="7.88" rx="1.58" fill="#7cb342"/><rect x="43.58" y="75.79" width="9.29" height="7.88" rx="1.58" fill="#e0b400"/><rect x="54.20" y="75.79" width="9.29" height="7.88" rx="1.58" fill="#e07b24"/></svg></a>
     <div class="brandtext"><h1 class="wm">STATTER<span>GRAM</span></h1><p class="tagline">NBA Statistics Frequency</p></div>
+    <div class="acct" id="acct"></div>
   </div>
   <nav class="pnav" aria-label="Sections"><a href="#grid" data-v="grid">Frequency Grid</a><a href="#player" data-v="player">Player Statistics / Parlay Simulator</a></nav>
 </div></header>
@@ -158,9 +187,11 @@ footer{color:var(--mute);font-size:13px}
 <main>
 <div id="view-grid">
 <section class="band" style="padding-top:0"><div class="wrap">
+  <div class="freebar" id="freebar" hidden><div><b>Free preview: Points, full season.</b> Subscribe for $3/month to unlock every stat, Last 5 and Last 10, Home and Away, odds, player breakdowns and the Parlay Simulator.</div><button class="btn subBtn" type="button">Subscribe · $3/month</button></div>
   <p class="lede">Pick a stat, then see how often each player reached each mark, out of the games he actually played. Sort by any column, or tap a cell to open that player's full breakdown.</p>
   <p class="note" id="src">2026-27 regular season · NBA stats</p>
-  <div class="controls shared">
+  <div class="controls shared" id="shared">
+    <button class="lockover" id="lockover" type="button" aria-label="Season, home and away, and odds filters are for subscribers" hidden></button>
     <select id="win" aria-label="Games window"><option value="all">2026-2027 Season</option><option value="10">Last 10 games</option><option value="5">Last 5 games</option></select>
     <select id="loc" aria-label="Home or away"><option value="all">Home &amp; Away</option><option value="H">Home only</option><option value="A">Away only</option></select>
     <div class="seg" role="group" aria-label="Show as"><button type="button" data-f="pct" aria-pressed="true">%</button><button type="button" data-f="odds" aria-pressed="false">Odds</button></div>
@@ -179,7 +210,14 @@ footer{color:var(--mute);font-size:13px}
 </div>
 
 <div id="view-player" hidden>
-<section class="band" style="padding-top:0"><div class="wrap"><div class="card merged">
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="card paywall" id="pwPlayer" hidden>
+  <h2>Player Statistics and Parlay Simulator</h2>
+  <p>Any player, any stat, any number: hit rate, 95% range, splits for Last 5, Last 10, Home and Away, a game-by-game log, and fair odds for any parlay you build.</p>
+  <button class="btn subBtn" type="button">Subscribe · $3/month</button>
+  <p class="note" id="pwLogin">Already a subscriber? <button class="linkbtn loginBtn" type="button">Log in</button></p>
+</div>
+<div class="card merged" id="playerCard">
   <div id="look">
     <h2>Individual Player Statistics</h2>
     <p class="note" style="margin:0">Any player, any stat, any number.</p>
@@ -202,6 +240,27 @@ footer{color:var(--mute);font-size:13px}
 </div>
 </main>
 
+<div class="modal" id="authModal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <button class="mclose" type="button" aria-label="Close">×</button>
+  <h2 id="authTitle">Log in</h2>
+  <p class="note" id="authLead"></p>
+  <form id="authForm">
+    <label id="emailRow">Email<input id="aEmail" type="email" autocomplete="email" required></label>
+    <label id="passRow">Password<input id="aPass" type="password" autocomplete="current-password" minlength="8"></label>
+    <button class="btn" id="aGo" type="submit">Log in</button>
+  </form>
+  <p class="amsg" id="aMsg" aria-live="polite"></p>
+  <p class="note aswitch" id="aSwitch"></p>
+</div></div>
+
+<div class="modal" id="payModal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+  <button class="mclose" type="button" aria-label="Close">×</button>
+  <h2 id="payTitle">Unlock StatterGram</h2>
+  <ul class="perks"><li>All 9 stats, including P+R, P+A and PRA</li><li>Last 5, Last 10, Home and Away views</li><li>Fair odds for every mark</li><li>Individual player breakdowns and splits</li><li>The Parlay Simulator</li></ul>
+  <button class="btn subBtn" type="button">Subscribe · $3/month</button>
+  <p class="note" id="payLogin">Already a subscriber? <button class="linkbtn loginBtn" type="button">Log in</button></p>
+</div></div>
+
 <footer class="band" style="padding-top:0"><div class="wrap">© StatterGram. For informational and entertainment purposes only. Not betting advice. Past results don't predict future games. Data: NBA stats game logs via nba_api.</div></footer>
 
 <script>
@@ -212,7 +271,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(
 const STATS={pts:{label:'Points',th:[10,15,20,25,30,35,40,45,50]},ast:{label:'Assists',th:[2,4,6,8,10,12]},reb:{label:'Rebounds',th:[2,4,6,8,10,12]},blk:{label:'Blocks',th:[1,2,3,4,5,6]},stl:{label:'Steals',th:[1,2,3,4,5,6]},tpm:{label:'3PM',th:[1,2,3,4,5,6]},pr:{label:'P+R',th:[15,20,25,30,35,40,45,50]},pa:{label:'P+A',th:[15,20,25,30,35,40,45,50]},pra:{label:'PRA',th:[20,25,30,35,40,45,50,55,60]}};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fmtD=md=>{const [m,d]=String(md).split('-');return MON[+m-1]+' '+(+d)};
-let PLAYERS=[],THROUGH='';
+let PLAYERS=[],THROUGH='',USER=null,PRO=false;
 const state={fmt:'pct',stat:'ast',win:'all',loc:'all',q:'',team:'all',min:1,sort:{k:'avg'},limit:25,sel:null};
 
 const filt=(p,win=state.win,loc=state.loc)=>{let g=p.games;if(loc!=='all')g=g.filter(x=>x.loc===loc);if(win!=='all')g=g.slice(-Number(win));return g};
@@ -275,12 +334,13 @@ function lookup(){
 
 function select(i,k,quiet){const p=PLAYERS[i];state.sel={i,stat:state.stat,k};$('lp').value=p.name;$('ls').value=state.stat;$('ln').value=k;grid();lookup();if(!quiet){if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}}
 const regrid=()=>{state.limit=25;grid()};
-function view(v){v=v==='player'?'player':'grid';$('view-grid').hidden=v!=='grid';$('view-player').hidden=v!=='player';document.querySelectorAll('.pnav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function view(v){v=v==='player'?'player':'grid';$('pwPlayer').hidden=PRO;$('playerCard').hidden=!PRO;$('pwLogin').hidden=!!USER;$('view-grid').hidden=v!=='grid';$('view-player').hidden=v!=='player';document.querySelectorAll('.pnav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 addEventListener('hashchange',()=>{view(location.hash.slice(1));scrollTo(0,0)});
 view(location.hash.slice(1));
 $('msort').addEventListener('change',e=>{const v=e.target.value;state.sort={k:isNaN(+v)?v:+v};regrid()});
 
-$('tabs').innerHTML=Object.entries(STATS).map(([k,v])=>`<button class="tab" role="tab" data-k="${k}" aria-selected="${k===state.stat}">${v.label}</button>`).join('');
+const drawTabs=()=>{$('tabs').innerHTML=Object.entries(STATS).map(([k,v])=>`<button class="tab" role="tab" data-k="${k}" aria-selected="${k===state.stat}">${v.label}${!PRO&&k!=='pts'?'<span class="lk">PRO</span>':''}</button>`).join('')};
+drawTabs();
 $('ls').innerHTML=Object.entries(STATS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;state.stat=b.dataset.k;if(state.sort.k!=='name'&&state.sort.k!=='gp')state.sort={k:'avg'};document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t===b));regrid()});
 $('q').addEventListener('input',e=>{state.q=e.target.value;regrid()});
@@ -330,17 +390,92 @@ $('addLeg').addEventListener('click',()=>{const c=state.cur;if(!c)return;
 $('legs').addEventListener('click',e=>{const x=e.target.closest('.x');if(x){LEGS.splice(+x.dataset.n,1);parlay()}if(e.target.id==='clearLegs'){LEGS.length=0;parlay()}});
 $('pout').addEventListener('change',e=>{if(e.target.id==='stake'){STAKE=Math.max(1,+e.target.value||10);parlay()}});
 
-fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+// ---- Accounts and subscription ----
+const SB_URL='https://vpelzbapdrwiovkumyyd.supabase.co',SB_KEY='sb_publishable__likEcDm986RwzSdJThVxg_pWABHVRQ';
+const PAY_LINK='https://buy.stripe.com/test_fZu5kw5wocwRcJR5iT4ow01',PORTAL='https://billing.stripe.com/p/login/test_14A9AMe2U68t25d7r14ow00';
+let sb=null;try{sb=window.supabase&&window.supabase.createClient(SB_URL,SB_KEY)}catch(e){sb=null}
+let MODE=null,authMode='login';
+const store={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+async function refreshAccount(){
+  USER=null;PRO=false;
+  if(sb){try{const {data}=await sb.auth.getSession();USER=data.session?data.session.user:null;
+    if(USER){const r=await sb.from('profiles').select('is_subscribed').eq('id',USER.id).maybeSingle();PRO=!!(r.data&&r.data.is_subscribed)}}catch(e){}}
+  renderAcct()}
+function renderAcct(){
+  const el=$('acct');if(!sb){el.innerHTML='';return}
+  if(!USER)el.innerHTML='<button class="btn2 sm loginBtn" type="button">Log in</button><button class="btn sm subBtn" type="button">Subscribe · $3/mo</button>';
+  else if(!PRO)el.innerHTML=`<span class="who" title="${esc(USER.email||'')}">${esc(USER.email||'')}</span><button class="btn sm subBtn" type="button">Subscribe · $3/mo</button><button class="btn2 sm" id="refreshBtn" type="button">Just paid? Refresh</button><button class="btn2 sm" id="logoutBtn" type="button">Log out</button>`;
+  else el.innerHTML=`<span class="pro">PRO</span><span class="who" title="${esc(USER.email||'')}">${esc(USER.email||'')}</span><a class="btn2 sm" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${PORTAL}?prefilled_email=${encodeURIComponent(USER.email||'')}">Manage subscription</a><button class="btn2 sm" id="logoutBtn" type="button">Log out</button>`}
+function ingest(d){
   THROUGH=d.through;
-  PLAYERS=d.players.map(([name,team,gs])=>({name,team,key:norm(name),games:gs.map(([date,opp,loc,min,pts,ast,reb,blk,stl,tpm])=>({date,opp,loc,min,pts,ast,reb,blk,stl,tpm,pr:pts+reb,pa:pts+ast,pra:pts+reb+ast}))}));
+  PLAYERS=d.players.map(([name,team,gs])=>({name,team,key:norm(name),games:gs.map(([date,opp,loc,min,pts,ast=0,reb=0,blk=0,stl=0,tpm=0])=>({date,opp,loc,min,pts,ast,reb,blk,stl,tpm,pr:pts+reb,pa:pts+ast,pra:pts+reb+ast}))}));
   MAXGP=Math.max(1,...PLAYERS.map(p=>p.games.length));
-  const thr=fmtD(THROUGH.slice(5));
-  $('src').textContent=`2026-27 regular season · ${PLAYERS.length} players · games through ${thr} · NBA stats`;
-  $('team').innerHTML+=[...new Set(PLAYERS.map(p=>p.team))].sort().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
-  $('plist').innerHTML=PLAYERS.map(p=>`<option value="${esc(p.name)}">`).join('');
-  parlay();
-  const rows=grid();if(rows&&rows.length)select(rows[0].i,8,true);
-}).catch(()=>{$('gridBox').innerHTML='<div class="empty">Could not load the player data. Refresh to try again.</div>'});
+  $('src').textContent=`2026-27 regular season · ${PLAYERS.length} players · games through ${fmtD(THROUGH.slice(5))} · NBA stats`;
+  $('team').innerHTML='<option value="all">All teams</option>'+[...new Set(PLAYERS.map(p=>p.team))].sort().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  $('plist').innerHTML=PLAYERS.map(p=>`<option value="${esc(p.name)}">`).join('')}
+function applyMode(){
+  if(!PRO){state.stat='pts';state.win='all';state.loc='all';state.fmt='pct';state.team='all';$('win').value='all';$('loc').value='all';
+    document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='pct'));$('oddsNote').textContent='';LEGS.length=0}
+  $('freebar').hidden=PRO;$('lockover').hidden=PRO;$('shared').classList.toggle('locked',!PRO);
+  drawTabs();state.limit=25;state.sort={k:'avg'};state.sel=null;
+  const rows=grid();parlay();
+  if(PRO&&rows&&rows.length)select(rows[0].i,STATS[state.stat].th[3],true);
+  view(location.hash.slice(1))}
+async function loadData(){
+  const want=PRO?'pro':'free';if(MODE===want)return;
+  let d=null;
+  if(PRO){try{const r=await sb.storage.from('data').download('data.json');if(r.error)throw r.error;d=JSON.parse(await r.data.text())}catch(e){PRO=false;renderAcct()}}
+  if(!d){const r=await fetch('data-free.json',{cache:'no-cache'});if(!r.ok)throw new Error('free data');d=await r.json()}
+  MODE=PRO?'pro':'free';ingest(d);applyMode()}
+async function sync(){await refreshAccount();try{await loadData()}catch(e){$('gridBox').innerHTML='<div class="empty">Could not load the player data. Refresh to try again.</div>'}}
+function goSubscribe(){
+  if(!sb){openPay();return}
+  if(!USER){store.set('sg_after','subscribe');openAuth('signup');return}
+  location.href=`${PAY_LINK}?client_reference_id=${encodeURIComponent(USER.id)}&prefilled_email=${encodeURIComponent(USER.email||'')}`}
+const openM=id=>{$(id).hidden=false;const f=$(id).querySelector('input,button.btn');if(f)f.focus()};
+const closeM=id=>{$(id).hidden=true};
+function openPay(){$('payLogin').hidden=!!USER;openM('payModal')}
+function msg(t,cls){$('aMsg').textContent=t;$('aMsg').className='amsg '+(cls||'')}
+function openAuth(m){
+  authMode=m;closeM('payModal');msg('');
+  const T={login:['Log in','Welcome back.','Log in'],signup:['Create your account',store.get('sg_after')==='subscribe'?'Create a free account first. Next you\'ll go to secure checkout for $3/month.':'Free to create. Subscribe any time for $3/month.','Create account'],reset:['Reset your password','We\'ll email you a link to set a new password.','Send reset link'],newpass:['Set a new password','Choose a new password (at least 8 characters).','Save password']}[m];
+  $('authTitle').textContent=T[0];$('authLead').textContent=T[1];$('aGo').textContent=T[2];
+  $('emailRow').hidden=m==='newpass';$('passRow').hidden=m==='reset';$('aEmail').required=m!=='newpass';
+  $('aPass').autocomplete=m==='login'?'current-password':'new-password';
+  $('aSwitch').innerHTML=m==='login'?'New here? <button class="linkbtn" data-am="signup" type="button">Create an account</button> · <button class="linkbtn" data-am="reset" type="button">Forgot password?</button>':m==='signup'?'Already have an account? <button class="linkbtn" data-am="login" type="button">Log in</button>':m==='reset'?'<button class="linkbtn" data-am="login" type="button">Back to log in</button>':'';
+  openM('authModal')}
+$('aSwitch').addEventListener('click',e=>{const b=e.target.closest('[data-am]');if(b)openAuth(b.dataset.am)});
+$('authForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sb){msg('Accounts are unavailable right now. Try again later.','err');return}
+  const email=$('aEmail').value.trim(),password=$('aPass').value,back=location.origin+location.pathname;
+  if(authMode!=='reset'&&password.length<8){msg('Passwords need at least 8 characters.','err');return}
+  $('aGo').disabled=true;msg('Working…');
+  try{
+    if(authMode==='login'){const r=await sb.auth.signInWithPassword({email,password});if(r.error)throw r.error;closeM('authModal');await sync();if(store.get('sg_after')==='subscribe'){store.set('sg_after',null);if(!PRO)goSubscribe()}}
+    else if(authMode==='signup'){const r=await sb.auth.signUp({email,password,options:{emailRedirectTo:back}});if(r.error)throw r.error;
+      if(r.data.session){closeM('authModal');await sync();if(store.get('sg_after')==='subscribe'){store.set('sg_after',null);goSubscribe()}}
+      else msg('Check your email and click the confirmation link. Then come back and log in.','ok')}
+    else if(authMode==='reset'){const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:back});if(r.error)throw r.error;msg('If that email has an account, a reset link is on its way.','ok')}
+    else{const r=await sb.auth.updateUser({password});if(r.error)throw r.error;msg('Password saved. You\'re logged in.','ok');setTimeout(()=>closeM('authModal'),1200)}
+  }catch(err){msg(err&&err.message?err.message:'Something went wrong. Try again.','err')}
+  finally{$('aGo').disabled=false}});
+document.addEventListener('click',e=>{
+  if(e.target.closest('.subBtn')){e.preventDefault();goSubscribe();return}
+  if(e.target.closest('.loginBtn')){e.preventDefault();openAuth('login');return}
+  if(e.target.closest('#logoutBtn')){sb&&sb.auth.signOut();return}
+  if(e.target.closest('#refreshBtn')){sync();return}
+  const m=e.target.closest('.modal');if(m&&(e.target===m||e.target.closest('.mclose')))m.hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal').forEach(m=>m.hidden=true)});
+// free preview: locked features open the subscribe box instead
+document.addEventListener('click',e=>{if(PRO)return;
+  const t=e.target.closest('#tabs .tab:not([data-k="pts"]), #gridBox td.c, #lockover, .seg button[data-f="odds"]');
+  if(t){e.preventDefault();e.stopPropagation();openPay()}},true);
+document.addEventListener('keydown',e=>{if(PRO||(e.key!=='Enter'&&e.key!==' '))return;
+  if(e.target.closest&&e.target.closest('#gridBox td.c, #tabs .tab:not([data-k="pts"])')){e.preventDefault();e.stopPropagation();openPay()}},true);
+if(sb)sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>openAuth('newpass'),0);if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(sync,0)});
+(async()=>{await sync();
+  // back from Stripe checkout: wait for the payment to register
+  if(USER&&!PRO&&/stripe\.com/.test(document.referrer)){for(let i=0;i<10&&!PRO;i++){await new Promise(r=>setTimeout(r,3000));await sync()}}})();
 }
 </script>
 </body>

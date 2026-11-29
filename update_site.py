@@ -2,8 +2,13 @@
 Nightly update for NBA Statistics Frequency.
 
 1. Downloads every NBA player's game log for the season (nba_api)
-2. Rebuilds data.json, the file the website reads
-3. Uploads the change to GitHub, which republishes the site
+2. Uploads the full data (data.json) to Supabase's private storage,
+   where only paying subscribers can open it
+3. Rebuilds the free preview (data-free.json, points only) and
+   uploads it to GitHub, which republishes the site
+
+Needs your Supabase secret key in a file called supabase_service_key.txt
+in this folder (never upload that file anywhere; .gitignore keeps it out of GitHub).
 
 Run by hand:      python update_site.py
 Test without NBA: python update_site.py --csv nba_game_logs_2026-27.csv --no-push
@@ -18,8 +23,10 @@ from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
+import requests
 
 SEASON = "2026-27"  # change each October
+SUPABASE_URL = "https://vpelzbapdrwiovkumyyd.supabase.co"
 HERE = Path(__file__).resolve().parent
 LOG = HERE / "update_log.txt"
 
@@ -67,15 +74,44 @@ def build(df: pd.DataFrame) -> dict:
     return {"through": str(df.GAME_DATE.max())[:10], "players": players}
 
 
+def free_version(data: dict) -> dict:
+    # points only: date, opponent, home/away, minutes, points
+    return {"through": data["through"],
+            "players": [[n, t, [g[:5] for g in games]] for n, t, games in data["players"]]}
+
+
+def upload_full(data: dict) -> None:
+    key_file = HERE / "supabase_service_key.txt"
+    if not key_file.exists():
+        raise RuntimeError("supabase_service_key.txt is missing, so the full data could not be uploaded")
+    key = key_file.read_text(encoding="utf-8").strip()
+    r = requests.post(
+        f"{SUPABASE_URL}/storage/v1/object/data/data.json",
+        data=json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
+        headers={**({"apikey": key} if key.startswith("sb_") else {"Authorization": f"Bearer {key}", "apikey": key}),
+                 "Content-Type": "application/json", "x-upsert": "true",
+                 "Cache-Control": "no-cache"},
+        timeout=60,
+    )
+    if r.status_code >= 300:
+        raise RuntimeError(f"Supabase upload failed ({r.status_code}): {r.text[:200]}")
+    log("Uploaded the full data to Supabase (subscribers only).")
+
+
 def push() -> None:
     def git(*args):
         return subprocess.run(["git", *args], cwd=HERE, capture_output=True, text=True)
 
-    if not git("status", "--porcelain", "data.json").stdout.strip():
+    if not git("status", "--porcelain", "data-free.json").stdout.strip():
         log("No new games since last update; nothing to upload.")
         return
-    git("add", "data.json")
+    git("add", "data-free.json")
     git("commit", "-m", f"Data update {datetime.now():%Y-%m-%d}")
+    # pick up any changes made on GitHub (e.g. the custom-domain CNAME file) before uploading
+    r = git("pull", "--rebase")
+    if r.returncode != 0:
+        git("rebase", "--abort")
+        raise RuntimeError("git pull failed: " + r.stderr.strip())
     r = git("push")
     if r.returncode != 0:
         raise RuntimeError("git push failed: " + r.stderr.strip())
@@ -91,9 +127,10 @@ def main() -> None:
     try:
         df = pd.read_csv(a.csv) if a.csv else download(SEASON)
         data = build(df)
-        (HERE / "data.json").write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
-        log(f"Built data.json: {len(data['players'])} players, games through {data['through']}")
+        log(f"Built the data: {len(data['players'])} players, games through {data['through']}")
+        (HERE / "data-free.json").write_text(json.dumps(free_version(data), separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
         if not a.no_push:
+            upload_full(data)
             push()
     except Exception as e:
         log(f"FAILED: {e}")
