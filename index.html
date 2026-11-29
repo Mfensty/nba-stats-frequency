@@ -81,26 +81,32 @@ td.c.sel{box-shadow:inset 0 0 0 3px var(--ink)}
 .shared{margin-top:16px}
 .msort{display:none}
 td.p .mstat{display:none;color:var(--mute);font-size:13px}
+td.p .sn{display:none}
 @media(max-width:600px){
  .brandlink svg{width:48px;height:48px}.brandrow{gap:12px}.brandtext{height:48px;gap:2px}.wm{font-size:20px}.hdr .tagline{font-size:13px}
  .tabs{flex-wrap:wrap;overflow:visible;border-bottom:0;gap:6px}
  .tab{border:1px solid var(--rule);border-radius:999px;margin:0;font-size:17px;padding:6px 14px;min-height:40px}
  .tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
  .controls>*{flex:1 1 140px}
- .msort{display:block}
- #gridBox{overflow:visible}
- #gridBox table{background:transparent;display:block}
- #gridBox thead{display:none}
- #gridBox tbody{display:grid;gap:8px}
- #gridBox tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:10px;border-radius:10px;background:var(--panel)}
- #gridBox td{border:0;padding:5px 2px;text-align:center;position:static;white-space:normal}
- #gridBox td.p{grid-column:1/-1;text-align:left;background:transparent;padding:0 0 4px}
- #gridBox td.p small,#gridBox td.p .mstat{display:inline;margin-right:8px}
- #gridBox td.gp{display:none}
- #gridBox td.c{border-radius:6px}
- #gridBox td.c::before{content:attr(data-t);display:block;font-size:12px;font-weight:600;color:var(--ink);opacity:.7}
- #gridBox td.c .pc{font-size:17px}
- #gridBox td.c .fr{font-size:12px}
+ #gridBox table{font-size:13px;table-layout:fixed;width:100%}
+ #gridBox th:first-child{width:86px}
+ #gridBox table.wide th:first-child{width:74px}
+ #gridBox table.wide td.p b .fn{display:none}
+ #gridBox table.wide td.p b .sn{display:inline}
+ #gridBox table.wide td.c .fr{font-family:"Barlow Condensed",Barlow,sans-serif}
+ #gridBox table.wide td.c .pc{font-size:13px;letter-spacing:-0.02em}
+ #gridBox table.wide td.c .fr{font-size:10px;letter-spacing:-0.03em}
+ #gridBox table.wide th{font-size:12px}
+ #gridBox td.c{overflow:hidden}
+ #gridBox th,#gridBox td{padding:5px 3px}
+ #gridBox th{font-size:14px}
+ #gridBox th:nth-child(2),#gridBox th:nth-child(3),#gridBox td.gp{display:none}
+ #gridBox td.p{max-width:86px;white-space:normal;padding-left:6px}
+ #gridBox td.p b{font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+ #gridBox td.p small,#gridBox td.p .mstat{display:block;font-size:11px;line-height:1.3}
+ #gridBox td.p .small,#gridBox td.p .insuf{font-size:10px;margin:2px 0 0;padding:0 4px}
+ #gridBox td.c .pc{font-size:15px}
+ #gridBox td.c .fr{font-size:11px}
 }
 .card.merged{padding:0}
 @media(max-width:600px){.merged>div{padding:18px 16px}.seg button{flex:1}}
@@ -245,8 +251,8 @@ function grid(){
   if(!rows.length){$('gridBox').innerHTML=`<div class="empty">No player matches these filters${state.q?` and “${esc(state.q)}”`:''}.</div>`;$('moreBox').innerHTML='';return}
   $('msort').innerHTML=[['avg','Sort: Average'],['gp','Sort: Games played'],['name','Sort: Name'],...th.map(t=>[t,'Sort: '+t+'+ hit rate'])].map(([v,l])=>`<option value="${v}"${String(k)===String(v)?' selected':''}>${l}</option>`).join('');
   const shown=rows.slice(0,state.limit),hd=(kk,t)=>`<th class="sortable${k===kk?' sorted':''}" data-sort="${kk}" tabindex="0" aria-sort="${k===kk?'descending':'none'}">${t}${k===kk?' ↓':''}</th>`;
-  $('gridBox').innerHTML=`<table><thead><tr>${hd('name','Player')}${hd('gp','GP')}${hd('avg','Avg')}${th.map(t=>hd(t,t+'+')).join('')}</tr></thead><tbody>${shown.map(({p,i,g})=>{
-    return`<tr><td class="p"><b>${esc(p.name)}${tag(p,g)}</b><small>${esc(p.team)}</small><span class="mstat">${g.length} GP · ${mean(g.map(x=>x[st])).toFixed(1)} avg</span></td><td class="gp">${g.length}</td><td class="gp">${mean(g.map(x=>x[st])).toFixed(1)}</td>${th.map(t=>{const r=rate(g,st,t);
+  $('gridBox').innerHTML=`<table${th.length>6?' class="wide"':''}><thead><tr>${hd('name','Player')}${hd('gp','GP')}${hd('avg','Avg')}${th.map(t=>hd(t,t+'+')).join('')}</tr></thead><tbody>${shown.map(({p,i,g})=>{
+    return`<tr><td class="p"><b><span class="fn">${esc(p.name)}</span><span class="sn">${esc(p.name.replace(/^(\S)\S*\s+/,"$1. "))}</span>${tag(p,g)}</b><small>${esc(p.team)}</small><span class="mstat">${g.length} GP · ${mean(g.map(x=>x[st])).toFixed(1)} avg</span></td><td class="gp">${g.length}</td><td class="gp">${mean(g.map(x=>x[st])).toFixed(1)}</td>${th.map(t=>{const r=rate(g,st,t);
       const sel=state.sel&&state.sel.i===i&&state.sel.stat===st&&state.sel.k===t;
       return`<td class="c${sel?' sel':''}" tabindex="0" data-i="${i}" data-k="${t}" data-t="${t}+" style="background:${heat(r.pct)}"><span class="pc"${state.fmt==='odds'&&(r.pct>=1||r.pct<=0)?' title="No fair odds at 0% or 100%"':''}>${show(r.pct)}</span><span class="fr">${r.h}/${r.n}</span></td>`}).join('')}</tr>`}).join('')}</tbody></table>`;
   $('moreBox').innerHTML=`<p class="note" style="text-align:center;margin:10px 0 0">Showing ${shown.length} of ${rows.length} players</p>${rows.length>state.limit?'<button class="btn2 more" id="more" type="button">Show 25 more</button>':''}`;
