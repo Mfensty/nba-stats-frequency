@@ -126,7 +126,7 @@ select:disabled{opacity:.5}
 #rankBox td.p{cursor:pointer}#rankBox td.p:hover .fn{text-decoration:underline}
 #rankBox td.rk{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:20px;font-weight:600;color:var(--mute)}
 #rankBox tr.top td.rk{color:var(--acc)}
-@media(max-width:600px){.pnav .tl{display:none}.pnav .ts{display:inline}
+@media(max-width:600px){.pnav .tl{display:none}.pnav .ts{display:inline}.controls>.rchk{flex:1 1 100%}.rchk input{flex:none}
  #rankBox .rl{display:none}#rankBox .rs{display:inline}#rankBox th,#rankBox td{padding:7px 5px}#rankBox th{font-size:14px;min-width:46px}#rankBox td.p{white-space:normal;min-width:112px;max-width:112px}#rankBox th:nth-child(2),#rankBox td.p{left:34px}#rankBox td.on{font-size:17px}#rankBox td.p b{font-size:14px;line-height:1.2}#rankBox td.p small{font-size:11px}#rankBox th:first-child,#rankBox td:first-child{width:34px}#rankBox .dval{font-size:18px}#rankBox td.gp{font-size:13px}}
 @media(max-width:600px){.ovt{table-layout:fixed;font-size:13px}.ovt th,.ovt td{padding:6px 3px}.ovt th{font-size:13px;white-space:normal;line-height:1.1}.ovt th:first-child,.ovt td:first-child{width:30%;white-space:normal;padding-left:6px}}
 .pnav{align-items:center}.lgseg{margin:0 0 16px}.lgseg button,.tseg button{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:18px;letter-spacing:.04em;padding:0 18px}.tseg{margin:0 0 12px}
@@ -308,6 +308,7 @@ footer{color:var(--mute);font-size:13px}
   <p class="lede">Season leaders in every category. Tap a column to rank by that stat, or tap a player to open his Individual Statistics.</p>
   <p class="note" id="rsrc"></p>
   <div class="controls">
+    <select id="rwin" aria-label="Games"><option value="all" id="rwinAll">Season</option><option value="10">Last 10 games</option><option value="5">Last 5 games</option></select>
     <input id="rq" type="search" placeholder="Search player name" aria-label="Search player name">
     <select id="rteam" aria-label="Team"><option value="all">All teams</option></select>
     <label class="rchk"><input type="checkbox" id="rall"> Include small samples</label>
@@ -489,27 +490,28 @@ const regrid=()=>{state.limit=25;grid()};
 const RANK={
  nba:{per:true,def:'pts',cats:[{k:'pts',label:'PPG'},{k:'ast',label:'APG'},{k:'reb',label:'RPG'},{k:'blk',label:'BPG'},{k:'stl',label:'SPG'},{k:'tpm',label:'3PM'},{k:'pr',label:'P+R'},{k:'pa',label:'P+A'},{k:'pra',label:'PRA'}]},
  nfl:{per:false,def:'pyd',cats:[{k:'pyd',label:'Passing Yards'},{k:'ptd',label:'Passing TD'},{k:'cmp',label:'Completions'},{k:'ratt',label:'Rushing Attempts'},{k:'ryd',label:'Rush Yards'},{k:'rtd',label:'Rush TDs'},{k:'rec',label:'Receptions'},{k:'recyd',label:'Receiving Yards'},{k:'rectd',label:'Receiving TDs'},{k:'rry',label:'Total Yards'},{k:'td',label:'Total Touchdowns'}]}};
-const rstate={sort:{nba:'pts',nfl:'pyd'},q:'',team:'all',all:false,limit:50};
+const rstate={sort:{nba:'pts',nfl:'pyd'},win:'all',q:'',team:'all',all:false,limit:50};
 function rank(){
   const R=RANK[LGK],cat=R.cats.find(c=>c.k===rstate.sort[LGK])||R.cats[0];
   $('rlgseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===LGK));
   const teams=[...new Set(PLAYERS.map(p=>p.team))].sort();if(rstate.team!=='all'&&!teams.includes(rstate.team))rstate.team='all';
   $('rteam').innerHTML='<option value="all">All teams</option>'+teams.map(t=>`<option${t===rstate.team?' selected':''}>${esc(t)}</option>`).join('');
-  $('rsrc').textContent=$('src').textContent;
+  $('rsrc').textContent=$('src').textContent;$('rwinAll').textContent=L.seasonName(SEASON);
   if(!PLAYERS.length){$('rankBox').innerHTML=`<div class="empty">${L.name} data isn't available yet. It appears after the next nightly update.</div>`;$('rmore').innerHTML='';$('rviewing').innerHTML='';$('rnote').textContent='';return}
   const fmt=v=>R.per?v.toFixed(1):String(Math.round(v));
-  let rows=PLAYERS.map((p,i)=>{const n=p.games.length,val={};R.cats.forEach(c=>{const t=p.games.reduce((a,x)=>a+(x[c.k]||0),0);val[c.k]=R.per?t/n:t});return{p,i,n,val}})
+  let rows=PLAYERS.map((p,i)=>{const gs=rstate.win==='all'?p.games:p.games.slice(-Number(rstate.win)),n=gs.length,val={};R.cats.forEach(c=>{const t=gs.reduce((a,x)=>a+(x[c.k]||0),0);val[c.k]=R.per?t/n:t});return{p,i,n,val}})
     .filter(r=>r.val[cat.k]>0&&(rstate.all||!isSmall(r.p))&&(rstate.team==='all'||r.p.team===rstate.team));
   rows.sort((a,b)=>b.val[cat.k]-a.val[cat.k]||a.p.name.localeCompare(b.p.name));
   let prev=null,rk=0;rows.forEach((r,j)=>{const f=fmt(r.val[cat.k]);if(f!==prev){rk=j+1;prev=f}r.rk=rk});
-  $('rviewing').innerHTML=`<span>${L.seasonName(SEASON)} · Ranked by ${esc(cat.label)}${rstate.team!=='all'?' · '+esc(rstate.team):''}</span>`;
-  $('rnote').innerHTML=`${R.per?'Per-game averages.':'Season totals. Total Yards and Total Touchdowns are rushing + receiving only.'} Ranked: players who have played at least ${L.smallTxt} of the most games anyone has played (${MAXGP})${rstate.all?' (turned off: small samples included)':''}.`;
+  $('rviewing').innerHTML=`<span>${rstate.win==='all'?L.seasonName(SEASON):'Last '+rstate.win+' Games'} · Ranked by ${esc(cat.label)}${rstate.team!=='all'?' · '+esc(rstate.team):''}</span>`;
+  $('rnote').innerHTML=`${R.per?'Per-game averages.':(rstate.win==='all'?'Season totals.':'Totals over the last '+rstate.win+' games.')+' Total Yards and Total Touchdowns are rushing + receiving only.'} Ranked: players who have played at least ${L.smallTxt} of the most games anyone has played (${MAXGP})${rstate.all?' (turned off: small samples included)':''}.`;
   const q=norm(rstate.q),list=q?rows.filter(r=>r.p.key.includes(q)):rows;
   if(!list.length){$('rankBox').innerHTML='<div class="empty">No player matches these filters.</div>';$('rmore').innerHTML='';return}
   const shown=list.slice(0,rstate.limit);
   $('rankBox').innerHTML=`<table><thead><tr><th><span class="rl">Rank</span><span class="rs">#</span></th><th>Player</th><th>GP</th>${R.cats.map(c=>`<th data-k="${c.k}" tabindex="0"${c===cat?' class="on" aria-sort="descending"':''} title="Rank by ${esc(c.label)}">${esc(c.label)}${c===cat?' ↓':''}</th>`).join('')}</tr></thead><tbody>${shown.map(r=>`<tr${r.rk<=3?' class="top"':''}><td class="rk">${r.rk}</td><td class="p" data-i="${r.i}" tabindex="0" title="Open ${esc(r.p.name)} in Individual Statistics"><b><span class="fn">${esc(r.p.name)}</span>${isSmall(r.p)?SMALL:''}</b><small>${esc(r.p.team)}${r.p.pos?' · '+esc(r.p.pos):''}</small></td><td class="gp">${r.n}</td>${R.cats.map(c=>`<td class="v${c===cat?' on':''}">${r.val[c.k]?fmt(r.val[c.k]):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   $('rmore').innerHTML=`<p class="note" style="text-align:center;margin:10px 0 0">Showing ${shown.length} of ${list.length} players</p>${list.length>rstate.limit?'<button class="btn2 more" id="rmoreBtn" type="button">Show 50 more</button>':''}`}
 $('rlgseg').addEventListener('click',e=>{const b=e.target.closest('button[data-lg]');if(!b||b.dataset.lg===LGK)return;rstate.team='all';rstate.limit=50;setLeague(b.dataset.lg);rank()});
+$('rwin').addEventListener('change',e=>{rstate.win=e.target.value;rstate.limit=50;rank()});
 $('rq').addEventListener('input',e=>{rstate.q=e.target.value;rstate.limit=50;rank()});
 $('rteam').addEventListener('change',e=>{rstate.team=e.target.value;rstate.limit=50;rank()});
 $('rall').addEventListener('change',e=>{rstate.all=e.target.checked;rank()});
