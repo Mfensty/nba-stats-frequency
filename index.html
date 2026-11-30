@@ -201,8 +201,9 @@ footer a{color:inherit}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
 @media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--rule);border-top:4px solid var(--ink);padding:20px}
-.form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,.8fr);gap:10px;margin:14px 0 18px}
-@media(max-width:520px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form>:first-child{grid-column:1/-1}}
+.form>:first-child{grid-column:1/-1}.form{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1.2fr);gap:10px;margin:14px 0 18px}
+@media(max-width:520px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form>:first-child,.form>:nth-child(4){grid-column:1/-1}}
+.vsh{margin:22px 0 4px;font-size:18px}.vst td:first-child{text-align:left}.vst td{font-variant-numeric:tabular-nums}.vst tr.avg td{font-weight:700;border-top:2px solid var(--ink)}.ovt th.vs,.ovt td.vs{color:var(--acc);font-weight:700}
 label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 .big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 .big .num{font-size:clamp(56px,9vw,84px);line-height:1;font-weight:700;color:var(--accInk)}
@@ -292,6 +293,7 @@ footer{color:var(--mute);font-size:13px}
     <input id="q" type="search" placeholder="Search player name" aria-label="Search player name">
     <select id="team" aria-label="Team"><option value="all">All teams</option></select>
     <select id="mingp" aria-label="Minimum games played"><option value="1">Min games: Any</option></select>
+    <label class="rchk"><input type="checkbox" id="gall"> Include small samples</label>
     <select id="msort" class="msort" aria-label="Sort by"></select>
   </div>
   <div class="tabs" role="tablist" id="tabs"></div>
@@ -337,6 +339,7 @@ footer{color:var(--mute);font-size:13px}
       <label>Player<input id="lp" list="plist" autocomplete="off"></label>
       <label>Stat<select id="ls"></select></label>
       <label>At least<input id="ln" type="number" min="0" max="700" inputmode="numeric"></label>
+      <label>Opponent<select id="lopp"><option value="all">All</option></select></label>
     </form>
     <datalist id="plist"></datalist>
     <div id="lout"></div>
@@ -439,7 +442,7 @@ function resolve(s){const q=norm(s);if(!q)return{p:null,c:[]};const exs=ALLP.fil
 function grid(){
   const th=STATS[state.stat].th,q=norm(state.q),st=state.stat;
   const narrow=state.wk!=='all'||state.opp!=='all';
-  let rows=PLAYERS.map((p,i)=>({p,i,g:filt(p)})).filter(r=>(!narrow||r.g.length)&&(!q||r.p.key.includes(q))&&(state.team==='all'||r.p.team===state.team)&&r.p.games.length>=state.min&&(!STATS[st].pos||!r.p.pos||STATS[st].pos.includes(r.p.pos)));
+  let rows=PLAYERS.map((p,i)=>({p,i,g:filt(p)})).filter(r=>(!narrow||r.g.length)&&(rstate.all||!isSmall(r.p))&&(!q||r.p.key.includes(q))&&(state.team==='all'||r.p.team===state.team)&&r.p.games.length>=state.min&&(!STATS[st].pos||!r.p.pos||STATS[st].pos.includes(r.p.pos)));
   $('viewing').innerHTML=`<span>${state.win==='all'?L.seasonName(SEASON):'Last '+state.win+' Games'}${state.loc==='H'?' · Home Only':state.loc==='A'?' · Away Only':''}${state.wk!=='all'?' · '+dayName(state.wk):''}${state.opp!=='all'?' · vs '+esc(state.opp):''}${state.min>1?` · ${state.min}+ Games Played`:''}</span>`;
   const k=state.sort.k;
   const key=r=>k==='avg'?mean(r.g.map(x=>x[st])):k==='gp'?r.g.length:rate(r.g,st,k).pct;
@@ -461,31 +464,36 @@ function grid(){
 
 function overview(p,stat){
   const S=Object.entries(LG[p.lg].stats).filter(([k,v])=>!v.pos||!p.pos||v.pos.includes(p.pos));
-  const cols=[['Season',filt(p,'all','all','all','all')],['Last 10',filt(p,'10','all','all','all')],['Last 5',filt(p,'5','all','all','all')],['Home',filt(p,'all','H','all','all')],['Away',filt(p,'all','A','all','all')]];
+  const o=$('lopp').value,vg=o==='all'?null:p.games.filter(x=>x.opp===o);
+  const cols=[['Season',filt(p,'all','all','all','all')],['Last 10',filt(p,'10','all','all','all')],['Last 5',filt(p,'5','all','all','all')],['Home',filt(p,'all','H','all','all')],['Away',filt(p,'all','A','all','all')]].concat(vg?[['vs '+o,vg]]:[]);
   const av=(g,k)=>g.length?mean(g.map(x=>x[k])).toFixed(1):'–';
+  const vsTable=vg?`<h3 class="vsh">Games vs ${esc(o)} <span class="note">(${vg.length})</span></h3><div class="scroll"><table class="vst"><thead><tr><th>Game</th>${S.map(([k,v])=>`<th>${esc(v.label)}</th>`).join('')}</tr></thead><tbody>${vg.slice().reverse().map(x=>`<tr><td>${esc(p.lg==='nfl'?'Wk '+x.wk:fmtD(x.date))} ${x.loc==='H'?'vs':'@'} ${esc(x.opp)}</td>${S.map(([k])=>`<td>${x[k]}</td>`).join('')}</tr>`).join('')}${vg.length>1?`<tr class="avg"><td>Average</td>${S.map(([k])=>`<td>${av(vg,k)}</td>`).join('')}</tr>`:''}</tbody></table></div>`:'';
   return`<p class="ovh"><b>${esc(p.name)}</b><span class="note">${LG[p.lg].name} · ${esc(p.team)}${p.pos?' · '+esc(p.pos):''} · ${p.games.length} games played</span>${isSmall(p)?SMALL:''}</p>
   <p class="note" style="margin:0">${stat?'Enter a number to see how often he reaches it.':'Averages by stat. Tap a stat to see his hit rates, or pick a stat and a number above.'}</p>
-  <div class="scroll"><table class="ovt"><thead><tr><th>Stat</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${S.map(([k,v])=>`<tr data-st="${k}" tabindex="0"${k===stat?' class="on"':''}><td>${esc(v.label)}</td>${cols.map(([n,g])=>`<td>${av(g,k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
-function openPlayer(i){const p=PLAYERS[i];state.sel=null;$('lp').value=p.name;drawLs(p.lg||LGK);$('ln').value='';grid();lookup();if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}
+  <div class="scroll"><table class="ovt"><thead><tr><th>Stat</th>${cols.map(c=>`<th${c[0].startsWith('vs ')?' class="vs"':''}>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${S.map(([k,v])=>`<tr data-st="${k}" tabindex="0"${k===stat?' class="on"':''}><td>${esc(v.label)}</td>${cols.map(([n,g])=>`<td${n.startsWith('vs ')?' class="vs"':''}>${av(g,k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${vsTable}`}
+function openPlayer(i){const p=PLAYERS[i];state.sel=null;$('lopp').dataset.pk='';$('lopp').dataset.want=state.opp;$('lp').value=p.name;drawLs(p.lg||LGK);$('ln').value='';grid();lookup();if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}
 function pickStat(st){$('ls').value=st;if($('ln').value==='')$('ln').value=defK(LG[$('ls').dataset.lg].stats[st].th);state.sel=null;lookup()}
 function lookup(){
   const {p,c}=resolve($('lp').value),k=Number($('ln').value);
   if(p&&$('ls').dataset.lg!==p.lg){const cur=$('ls').value;drawLs(p.lg);if(LG[p.lg].stats[cur])$('ls').value=cur}
   const stat=$('ls').value;
+  if(p){const pk=p.lg+':'+p.key;if($('lopp').dataset.pk!==pk){const want=$('lopp').dataset.want||$('lopp').value,cnt={};p.games.forEach(x=>cnt[x.opp]=(cnt[x.opp]||0)+1);const ops=Object.keys(cnt).sort();
+    $('lopp').innerHTML='<option value="all">All</option>'+ops.map(o=>`<option value="${esc(o)}">vs ${esc(o)} (${cnt[o]})</option>`).join('');$('lopp').value=ops.includes(want)?want:'all';$('lopp').dataset.pk=pk;delete $('lopp').dataset.want}}
+  const lo_=$('lopp').value;
   if(!p){state.cur=null;$('addLeg').disabled=true;$('lout').innerHTML=c.length>1?`<p class="note">${c.length} players match. Pick one from the list.</p>`:`<p class="note">Type a player's name to see his numbers.</p>`;return}
   if(!stat||$('ln').value===''){state.cur=null;$('addLeg').disabled=true;$('lout').innerHTML=overview(p,stat);return}
-  const g=filt(p),r=rate(g,stat,k),[lo,hi]=wilson(r.h,r.n),vals=g.map(x=>x[stat]);
+  const g=filt(p,state.win,state.loc,state.wk,lo_==='all'?state.opp:'all').filter(x=>lo_==='all'||x.opp===lo_),r=rate(g,stat,k),[lo,hi]=wilson(r.h,r.n),vals=g.map(x=>x[stat]);
   const lab=labOf(stat,p.lg);
-  $('lout').innerHTML=`<div class="big"><span class="num" style="color:${heatInk(r.pct)}">${show(r.pct)}</span><span class="of">${esc(p.name)} had ${k}+ ${lab} in ${r.h} of ${r.n} games</span></div>
+  $('lout').innerHTML=`<div class="big"><span class="num" style="color:${heatInk(r.pct)}">${show(r.pct)}</span><span class="of">${esc(p.name)} had ${k}+ ${lab} in ${r.h} of ${r.n} games${lo_!=='all'?' vs '+esc(lo_):''}</span></div>
   <p class="ci">${state.fmt==='odds'?`That's a ${pc(r.pct)} hit rate. `:`Fair odds: ${odds(r.pct)}. `}95% likely range: ${show(lo)} to ${show(hi)}</p>${tag(p,g)?`<p style="margin:-6px 0 14px">${tag(p,g)} <span class="note">${p.games.length} games played this season${insuf(g)?`, only ${r.n} of ${state.win} in this view`:''}</span></p>`:''}
   <div class="kpis k2"><div><b>${vals.length?mean(vals).toFixed(1):'–'}</b><span>Average</span></div><div><b>${median(vals)??'–'}</b><span>Median</span></div></div>
   <h3 class="sph">Splits</h3>
   <div class="splits">${[['Season',filt(p,'all','all','all','all')],['Last 10',filt(p,'10','all','all','all')],['Last 5',filt(p,'5','all','all','all')],['Home',filt(p,'all','H','all','all')],['Away',filt(p,'all','A','all','all')]].map(([n,gg])=>{const q=rate(gg,stat,k);return`<div style="background:${gg.length?heat(q.pct):'var(--panel)'}"><span class="sl">${n}</span><b>${gg.length?show(q.pct):'–'}</b><span class="fr">${q.h}/${q.n}</span></div>`}).join('')}</div>
   <div class="strip">${g.map(x=>`<div class="gw" title="${esc(fmtD(x.date))} ${x.loc==='H'?'vs':'@'} ${esc(x.opp)}: ${x[stat]} ${lab}, ${esc(LG[p.lg].tip(x))}"><div class="g${x[stat]>=k?' h':''}">${x[stat]}</div><span class="o${x.loc==='A'?' a':''}">${x.loc==='A'?'@':''}${esc(x.opp)}</span></div>`).join('')}</div>
-  <div class="legend"><span><i style="background:var(--hit)"></i>Hit</span><span><i style="background:var(--miss)"></i>Missed</span><span>Oldest → newest${state.win!=='all'||state.loc!=='all'||(p.lg===LGK&&(state.wk!=='all'||state.opp!=='all'))?` · showing the grid's ${state.win==='all'?'season':'last '+state.win+' games'}${state.loc==='H'?', home only':state.loc==='A'?', away only':''}${p.lg===LGK&&state.wk!=='all'?', '+dayName(state.wk):''}${p.lg===LGK&&state.opp!=='all'?', vs '+esc(state.opp):''} view`:''}</span></div></div>`;
+  <div class="legend"><span><i style="background:var(--hit)"></i>Hit</span><span><i style="background:var(--miss)"></i>Missed</span><span>Oldest → newest${lo_!=='all'?` · vs ${esc(lo_)} only`:''}${state.win!=='all'||state.loc!=='all'||(p.lg===LGK&&(state.wk!=='all'||(lo_==='all'&&state.opp!=='all')))?` · showing the grid's ${state.win==='all'?'season':'last '+state.win+' games'}${state.loc==='H'?', home only':state.loc==='A'?', away only':''}${p.lg===LGK&&state.wk!=='all'?', '+dayName(state.wk):''}${p.lg===LGK&&lo_==='all'&&state.opp!=='all'?', vs '+esc(state.opp):''} view`:''}</span></div></div>`;
   state.cur={lg:p.lg,p,stat,k,r,lo,hi};$('addLeg').disabled=false;$('addLeg').textContent='Add to parlay'}
 
-function select(i,k,quiet){const p=PLAYERS[i];state.sel={i,stat:state.stat,k};$('lp').value=p.name;drawLs(LGK);$('ls').value=state.stat;$('ln').value=k;grid();lookup();if(!quiet){if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}}
+function select(i,k,quiet){const p=PLAYERS[i];state.sel={i,stat:state.stat,k};$('lopp').dataset.pk='';$('lopp').dataset.want=state.opp;$('lp').value=p.name;drawLs(LGK);$('ls').value=state.stat;$('ln').value=k;grid();lookup();if(!quiet){if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}}
 const regrid=()=>{state.limit=25;grid()};
 const RANK={
  nba:{per:true,def:'pts',cats:[{k:'pts',label:'PPG'},{k:'ast',label:'APG'},{k:'reb',label:'RPG'},{k:'blk',label:'BPG'},{k:'stl',label:'SPG'},{k:'tpm',label:'3PM'},{k:'pr',label:'P+R'},{k:'pa',label:'P+A'},{k:'pra',label:'PRA'}]},
@@ -514,7 +522,9 @@ $('rlgseg').addEventListener('click',e=>{const b=e.target.closest('button[data-l
 $('rwin').addEventListener('change',e=>{rstate.win=e.target.value;rstate.limit=50;rank()});
 $('rq').addEventListener('input',e=>{rstate.q=e.target.value;rstate.limit=50;rank()});
 $('rteam').addEventListener('change',e=>{rstate.team=e.target.value;rstate.limit=50;rank()});
-$('rall').addEventListener('change',e=>{rstate.all=e.target.checked;rank()});
+const setAll=v=>{rstate.all=v;$('rall').checked=v;$('gall').checked=v;rstate.limit=50;state.limit=25};
+$('rall').addEventListener('change',e=>{setAll(e.target.checked);regrid();rank()});
+$('gall').addEventListener('change',e=>{setAll(e.target.checked);regrid();rank()});
 $('rmore').addEventListener('click',e=>{if(e.target.id==='rmoreBtn'){rstate.limit+=50;rank()}});
 $('rankBox').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if(h){rstate.sort[LGK]=h.dataset.k;rstate.limit=50;return rank()}const n=e.target.closest('td.p[data-i]');if(n)openPlayer(+n.dataset.i)});
 $('rankBox').addEventListener('keydown',e=>{const h=e.target.closest('th[data-k]');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();rstate.sort[LGK]=h.dataset.k;return rank()}const n=e.target.closest('td.p[data-i]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPlayer(+n.dataset.i)}});
@@ -529,7 +539,13 @@ drawTabs();
 const drawLs=(lg=LGK)=>{$('ls').dataset.lg=lg;$('ls').innerHTML='<option value="">Pick a stat</option>'+Object.entries(LG[lg].stats).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')};drawLs();
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;state.stat=b.dataset.k;if(state.sort.k!=='name'&&state.sort.k!=='gp')state.sort={k:'avg'};document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t===b));regrid()});
 $('q').addEventListener('input',e=>{state.q=e.target.value;regrid()});
-$('team').addEventListener('change',e=>{state.team=e.target.value;regrid()});
+let OPPS=[];
+function drawOpp(){
+  const T=state.team,cnt={};
+  if(T!=='all'){const seen={};PLAYERS.forEach(p=>{if(p.team!==T)return;p.games.forEach(x=>{const k=x.date+'|'+x.opp;seen[k]=(seen[k]||0)+1})});
+    Object.entries(seen).forEach(([k,n])=>{if(n>=2||PLAYERS.filter(p=>p.team===T).length<2){const o=k.split('|')[1];cnt[o]=(cnt[o]||0)+1}})}
+  $('opp').innerHTML='<option value="all">Opponent</option>'+OPPS.filter(o=>o!==T).map(o=>`<option value="${esc(o)}"${o===state.opp?' selected':''}>vs ${esc(o)}${T!=='all'?` (${cnt[o]||0})`:''}</option>`).join('')}
+$('team').addEventListener('change',e=>{state.team=e.target.value;drawOpp();regrid()});
 $('mingp').addEventListener('change',e=>{state.min=+e.target.value||1;regrid()});
 $('win').addEventListener('change',e=>{state.win=e.target.value;regrid();lookup();parlay()});
 $('loc').addEventListener('change',e=>{state.loc=e.target.value;regrid();lookup();parlay()});
@@ -540,7 +556,7 @@ $('gridBox').addEventListener('click',e=>{const h=e.target.closest('th[data-sort
 $('gridBox').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const n=e.target.closest('td.p[data-i]');if(n){e.preventDefault();return openPlayer(+n.dataset.i)}const h=e.target.closest('th[data-sort]'),c=e.target.closest('td.c');if(h){e.preventDefault();sortBy(h)}else if(c){e.preventDefault();select(+c.dataset.i,+c.dataset.k)}});
 $('moreBox').addEventListener('click',e=>{if(e.target.id==='more'){state.limit+=25;grid()}});
 $('fmtseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.fmt=b.dataset.f;$('fmtseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('oddsNote').textContent=state.fmt==='odds'?'Odds are fair American odds from the hit rate, with no sportsbook margin; — means 0% or 100%.':'';grid();lookup();parlay()});
-['lp','ls','ln'].forEach(id=>$(id).addEventListener('input',()=>{state.sel=null;lookup()}));
+['lp','ls','ln','lopp'].forEach(id=>$(id).addEventListener('input',()=>{state.sel=null;lookup()}));$('lopp').addEventListener('change',()=>{state.sel=null;lookup()});
 $('lout').addEventListener('click',e=>{const r=e.target.closest('.ovt tr[data-st]');if(r)pickStat(r.dataset.st)});
 $('lout').addEventListener('keydown',e=>{const r=e.target.closest('.ovt tr[data-st]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickStat(r.dataset.st)}});
 $('lf').addEventListener('submit',e=>{e.preventDefault();lookup()});
@@ -608,7 +624,7 @@ function ingest(d){
     if(!wks.includes(state.wk))state.wk='all';if(!ops.includes(state.opp))state.opp='all';
     $('wk').hidden=!wks.length;$('opp').hidden=!ops.length;$('wk').setAttribute('aria-label',nfl?'Week':'Day');
     $('wk').innerHTML=`<option value="all">${nfl?'Week':'Day'}</option>`+wks.map(w=>`<option value="${w}"${w===state.wk?' selected':''}>${esc(dayName(w))}</option>`).join('');
-    $('opp').innerHTML='<option value="all">Opponent</option>'+ops.map(o=>`<option value="${esc(o)}"${o===state.opp?' selected':''}>vs ${esc(o)}</option>`).join('')}
+    OPPS=ops;drawOpp()}
   $('team').innerHTML='<option value="all">All teams</option>'+[...new Set(PLAYERS.map(p=>p.team))].sort().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');}
 function applyMode(){
   $('booting').hidden=true;$('freebar').hidden=true;$('lockover').hidden=true;$('shared').classList.remove('locked');
