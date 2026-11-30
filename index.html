@@ -306,7 +306,7 @@ footer{color:var(--mute);font-size:13px}
   </div>
   <div id="parlay">
     <h2>Parlay Simulator</h2>
-    <p class="note" style="margin:0">Pick a player, stat and number in Individual Player Statistics, then press Add to parlay.</p>
+    <p class="note" style="margin:0">Pick a player, stat and number in Individual Player Statistics, then press Add to parlay. You can mix NBA and NFL legs.</p>
     <div id="legs"></div>
     <div id="pout"></div>
   </div>
@@ -377,7 +377,7 @@ const wilson=(h,n)=>{if(!n)return[0,0];const z=1.96,p=h/n,d=1+z*z/n,c=p+z*z/(2*n
 const pc=x=>Math.round(x*100)+'%';
 const heat=p=>`color-mix(in srgb,hsl(${Math.round(p*120)} 72% 45%) 42%,var(--panel))`;
 const heatInk=p=>`light-dark(hsl(${Math.round(p*120)} 75% 32%),hsl(${Math.round(p*120)} 70% 62%))`;
-let MAXGP=1;const cut=()=>0.2*MAXGP;const isSmall=p=>p.games.length<cut();
+let MAXGP=1;const cut=()=>0.2*MAXGP;const isSmall=p=>p.games.length<0.2*(p.mx||MAXGP);
 const SMALL='<span class="small">Small Sample Size</span>';
 const INSUF='<span class="insuf">Insufficient Games Played</span>';
 const insuf=g=>state.win!=='all'&&g.length<+state.win;
@@ -428,7 +428,7 @@ function lookup(){
   <div class="splits">${[['Season',filt(p,'all','all')],['Last 10',filt(p,'10','all')],['Last 5',filt(p,'5','all')],['Home',filt(p,'all','H')],['Away',filt(p,'all','A')]].map(([n,gg])=>{const q=rate(gg,stat,k);return`<div style="background:${gg.length?heat(q.pct):'var(--panel)'}"><span class="sl">${n}</span><b>${gg.length?show(q.pct):'–'}</b><span class="fr">${q.h}/${q.n}</span></div>`}).join('')}</div>
   <div class="strip">${g.map(x=>`<div class="gw" title="${esc(fmtD(x.date))} ${x.loc==='H'?'vs':'@'} ${esc(x.opp)}: ${x[stat]} ${lab}, ${esc(L.tip(x))}"><div class="g${x[stat]>=k?' h':''}">${x[stat]}</div><span class="o${x.loc==='A'?' a':''}">${x.loc==='A'?'@':''}${esc(x.opp)}</span></div>`).join('')}</div>
   <div class="legend"><span><i style="background:var(--hit)"></i>Hit</span><span><i style="background:var(--miss)"></i>Missed</span><span>Oldest → newest${state.win!=='all'||state.loc!=='all'?` · showing the grid's ${state.win==='all'?'season':'last '+state.win+' games'}${state.loc==='H'?', home only':state.loc==='A'?', away only':''} view`:''}</span></div></div>`;
-  state.cur={i:PLAYERS.indexOf(p),stat,k,r,lo,hi};$('addLeg').disabled=false;$('addLeg').textContent='Add to parlay'}
+  state.cur={lg:LGK,p,i:PLAYERS.indexOf(p),stat,k,r,lo,hi};$('addLeg').disabled=false;$('addLeg').textContent='Add to parlay'}
 
 function select(i,k,quiet){const p=PLAYERS[i];state.sel={i,stat:state.stat,k};$('lp').value=p.name;$('ls').value=state.stat;$('ln').value=k;grid();lookup();if(!quiet){if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}}
 const regrid=()=>{state.limit=25;grid()};
@@ -455,24 +455,24 @@ $('fmtseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('lf').addEventListener('submit',e=>{e.preventDefault();lookup()});
 
 // ---- Parlay simulator ----
-const LEGSBY={nba:[],nfl:[]};let LEGS=LEGSBY[LGK],STAKE=10;
-function labOf(s){const S=STATS[s];if(S.lab)return S.lab;return/[a-z]/.test(S.label)?S.label.toLowerCase():S.label}
+const LEGS=[];let STAKE=10;
+function labOf(s,lg=LGK){const S=LG[lg].stats[s];if(S.lab)return S.lab;return/[a-z]/.test(S.label)?S.label.toLowerCase():S.label}
 function parlay(){
   if(!LEGS.length){state.par=null;$('legs').innerHTML='<div class="empty" style="margin-top:14px">No legs yet. Try clicking a cell in the grid, then Add to parlay.</div>';$('pout').innerHTML='';return}
-  const info=LEGS.map(l=>{const p=PLAYERS[l.i],g=filt(p),r=rate(g,l.stat,l.k);return{...l,p,g,r}});
-  $('legs').innerHTML=`<ol class="legs">${info.map((x,n)=>`<li><div><b>${esc(x.p.name)}</b> <span class="note">${esc(x.p.team)}</span>${tag(x.p,x.g)}<br>${x.k}+ ${labOf(x.stat)}</div><div class="lv" style="color:${heatInk(x.r.pct)}">${show(x.r.pct)}<small>${x.r.h}/${x.r.n}</small></div><button class="x" type="button" data-n="${n}" aria-label="Remove leg">×</button></li>`).join('')}</ol><button class="btn2" id="clearLegs" type="button">Clear all</button>`;
+  const info=LEGS.map(l=>{const p=l.p,g=filt(p),r=rate(g,l.stat,l.k);return{...l,p,g,r}});
+  $('legs').innerHTML=`<ol class="legs">${info.map((x,n)=>`<li><div><b>${esc(x.p.name)}</b> <span class="note">${LG[x.lg].name} · ${esc(x.p.team)}</span>${tag(x.p,x.g)}<br>${x.k}+ ${labOf(x.stat,x.lg)}</div><div class="lv" style="color:${heatInk(x.r.pct)}">${show(x.r.pct)}<small>${x.r.h}/${x.r.n}</small></div><button class="x" type="button" data-n="${n}" aria-label="Remove leg">×</button></li>`).join('')}</ol><button class="btn2" id="clearLegs" type="button">Clear all</button>`;
   const indep=info.reduce((a,x)=>a*x.r.pct,1);
   // legs on the same team share games: check how often they all hit in the same game
-  const teams={};info.forEach(x=>(teams[x.p.team]=teams[x.p.team]||[]).push(x));
+  const teams={};info.forEach(x=>{const t=x.lg+':'+x.p.team;(teams[t]=teams[t]||[]).push(x)});
   let adj=1,used=false,plo=1,phi=1;const notes=[];
-  for(const [t,ls] of Object.entries(teams)){
+  for(const [tk,ls] of Object.entries(teams)){const t=LG[ls[0].lg].name+' '+tk.split(':')[1];
     const prod=ls.reduce((a,x)=>a*x.r.pct,1);
     const indLo=ls.reduce((a,x)=>a*wilson(x.r.h,x.r.n)[0],1),indHi=ls.reduce((a,x)=>a*wilson(x.r.h,x.r.n)[1],1);
     if(ls.length<2){adj*=prod;plo*=indLo;phi*=indHi;continue}
     const maps=ls.map(x=>new Map(x.g.map(gm=>[gm.date,gm])));
     const shared=[...maps[0].keys()].filter(d=>maps.every(m=>m.has(d)));
     const all=shared.filter(d=>ls.every((x,j)=>maps[j].get(d)[x.stat]>=x.k)).length;
-    if(shared.length>=5){adj*=all/shared.length;used=true;const w=wilson(all,shared.length);plo*=w[0];phi*=w[1];notes.push(`${esc(t)} legs all hit in the same game <b>${all} of ${shared.length}</b> times they ${L.together} (${pc(all/shared.length)}), vs ${pc(prod)} if they were independent.`)}
+    if(shared.length>=5){adj*=all/shared.length;used=true;const w=wilson(all,shared.length);plo*=w[0];phi*=w[1];notes.push(`${esc(t)} legs all hit in the same game <b>${all} of ${shared.length}</b> times they ${LG[ls[0].lg].together} (${pc(all/shared.length)}), vs ${pc(prod)} if they were independent.`)}
     else{adj*=prod;plo*=indLo;phi*=indHi;notes.push(`${esc(t)} legs have only ${shared.length} shared game${shared.length===1?'':'s'}, too few to check together, so they're treated as independent.`)}
   }
   const p=used?adj:indep,ret=p>0?STAKE/p:0;
@@ -482,9 +482,9 @@ function parlay(){
     ${notes.length?`<div class="note pnotes">${notes.map(n=>`<p>${n}</p>`).join('')}</div>`:''}
     <div class="stake"><label>Stake<input id="stake" type="number" min="1" inputmode="decimal" value="${STAKE}"></label><p>At fair odds, a win returns <b>$${ret.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2})}</b> (profit $${Math.max(0,ret-STAKE).toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2})}).</p></div>
   </div>`;
-  state.par={p,lo:plo,hi:phi,n:info.length,label:info.map(x=>`${x.p.name} ${x.k}+ ${STATS[x.stat].label}`).join(' · ')}}
+  state.par={p,lo:plo,hi:phi,n:info.length,label:info.map(x=>`${x.p.name} ${x.k}+ ${LG[x.lg].stats[x.stat].label}`).join(' · ')}}
 $('addLeg').addEventListener('click',()=>{const c=state.cur;if(!c)return;
-  if(!LEGS.some(l=>l.i===c.i&&l.stat===c.stat&&l.k===c.k))LEGS.push({...c});
+  if(!LEGS.some(l=>l.p===c.p&&l.stat===c.stat&&l.k===c.k))LEGS.push({lg:c.lg,p:c.p,stat:c.stat,k:c.k});
   $('addLeg').textContent='Added ✓';parlay();if(innerWidth<900)$('parlay').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 $('legs').addEventListener('click',e=>{const x=e.target.closest('.x');if(x){LEGS.splice(+x.dataset.n,1);parlay()}if(e.target.id==='clearLegs'){LEGS.length=0;parlay()}});
 $('pout').addEventListener('change',e=>{if(e.target.id==='stake'){STAKE=Math.max(1,+e.target.value||10);parlay()}});
@@ -507,8 +507,8 @@ function renderAcct(){
   else el.innerHTML=`<span class="pro">PRO</span><span class="who" title="${esc(USER.email||'')}">${esc(USER.email||'')}</span><a class="btn2 sm" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${PORTAL}?prefilled_email=${encodeURIComponent(USER.email||'')}">Manage subscription</a><button class="btn2 sm" id="logoutBtn" type="button">Log out</button>`}
 function ingest(d){
   THROUGH=d.through||'';SEASON=d.season||2026;
-  PLAYERS=(d.players||[]).map(([name,team,gs,pos])=>({name,team,pos:pos||'',key:norm(name),games:gs.map(L.parse)}));
-  MAXGP=Math.max(1,...PLAYERS.map(p=>p.games.length));
+  PLAYERS=d._p||(d._p=(d.players||[]).map(([name,team,gs,pos])=>({name,team,pos:pos||'',key:norm(name),games:gs.map(L.parse)})));
+  MAXGP=Math.max(1,...PLAYERS.map(p=>p.games.length));PLAYERS.forEach(p=>p.mx=MAXGP);
   $('tagline').textContent=`${L.name} Statistics Frequency`;document.title=`StatterGram · ${L.name} Statistics Frequency`;
   $('winAll').textContent=L.seasonName(SEASON);
   $('src').textContent=PLAYERS.length?`${L.seasonSrc(SEASON)} · ${PLAYERS.length} players · games through ${fmtD(THROUGH.slice(5))} · ${L.name} stats`:`${L.name} data isn't available yet.`;
@@ -539,7 +539,6 @@ function setLeague(k){
   LGK=k;L=LG[k];STATS=L.stats;lsSet('sg_lg',k);
   $('lgseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===k));
   state.stat=L.def;state.team='all';state.min=1;state.q='';state.sel=null;state.cur=null;$('q').value='';$('lp').value='';$('ln').value='';
-  LEGS=LEGSBY[k];
   $('gridBox').innerHTML=`<div class="empty">Loading ${L.name} players…</div>`;$('moreBox').innerHTML='';
   loadData()}
 $('lgseg').addEventListener('click',e=>{const b=e.target.closest('button[data-lg]');if(b)setLeague(b.dataset.lg)});
