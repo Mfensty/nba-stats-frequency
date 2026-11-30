@@ -1,34 +1,39 @@
 """
-Nightly update for NBA Statistics Frequency.
+Nightly update for StatterGram (NBA + NFL).
 
-1. Downloads every NBA player's game log for the season (nba_api)
-2. Uploads it (data.json) to Supabase's private storage,
-   where only paying subscribers can open it
-3. Uploads a tiny public teaser (teaser.json): the top 2 scorers'
-   points rows, shown on the landing page
+1. Downloads every player's game log for the current NBA and NFL seasons
+   from BALLDONTLIE (licensed data feed, ALL-STAR plan for each league)
+2. Uploads them to Supabase's private storage (data.json = NBA, nfl.json = NFL),
+   where only paying subscribers can open them
+3. Uploads two tiny public teasers for the landing page
+   (teaser.json = top 2 NBA scorers, nfl-teaser.json = top 2 receivers)
 
-Needs your Supabase secret key in a file called supabase_service_key.txt
-in this folder (never upload that file anywhere; .gitignore keeps it out of GitHub).
+Needs two private files in this folder (never upload them anywhere;
+.gitignore keeps them out of GitHub):
+  balldontlie_key.txt        your BALLDONTLIE API key
+  supabase_service_key.txt   your Supabase secret key
 
-Run by hand:      python update_site.py
-Test without NBA: python update_site.py --csv nba_game_logs_2026-27.csv --no-push
+Run by hand:            python update_site.py
+Only one league:        python update_site.py --league nfl
+Build without upload:   python update_site.py --no-push   (saves the files here to look at)
 """
 
 import argparse
 import json
-import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
-import pandas as pd
 import requests
 
-SEASON = "2026-27"  # change each October
 SUPABASE_URL = "https://vpelzbapdrwiovkumyyd.supabase.co"
+API = "https://api.balldontlie.io"
 HERE = Path(__file__).resolve().parent
 LOG = HERE / "update_log.txt"
+PAUSE = 1.1  # seconds between calls: the ALL-STAR plan allows 60 a minute
+
+NFL_POSITIONS = {"QB", "RB", "FB", "WR", "TE"}
 
 
 def log(msg: str) -> None:
@@ -38,70 +43,211 @@ def log(msg: str) -> None:
         f.write(line + "\n")
 
 
-def download(season: str) -> pd.DataFrame:
-    from nba_api.stats.endpoints import leaguegamelog
+# ---------- seasons ----------
 
-    for attempt in range(1, 4):
+def nba_season(today: date) -> int:
+    """NBA seasons are named by the year they start (2026 = 2026-27)."""
+    return today.year if today.month >= 9 else today.year - 1
+
+
+def nfl_season(today: date) -> int:
+    """NFL seasons start in September; January/February games belong to the year before."""
+    return today.year if today.month >= 6 else today.year - 1
+
+
+# ---------- BALLDONTLIE ----------
+
+def api_key() -> str:
+    f = HERE / "balldontlie_key.txt"
+    if not f.exists():
+        raise RuntimeError("balldontlie_key.txt is missing. Put your BALLDONTLIE API key in it.")
+    return f.read_text(encoding="utf-8").strip()
+
+
+SESSION = requests.Session()
+
+
+def api_get(path: str, params: list, key: str) -> dict:
+    for attempt in range(1, 7):
         try:
-            df = leaguegamelog.LeagueGameLog(
-                season=season,
-                season_type_all_star="Regular Season",
-                player_or_team_abbreviation="P",
-                timeout=60,
-            ).get_data_frames()[0]
-            df = df.rename(columns={"FG3M": "TPM"})
-            df["HOME_AWAY"] = df["MATCHUP"].str.contains("vs.", regex=False).map({True: "H", False: "A"})
-            df["OPPONENT"] = df["MATCHUP"].str.split().str[-1]
-            return df
-        except Exception as e:  # the NBA site times out now and then
-            log(f"Download attempt {attempt} failed: {e}")
+            r = SESSION.get(API + path, params=params, headers={"Authorization": key}, timeout=60)
+        except requests.RequestException as e:
+            log(f"  network hiccup ({e}); retrying")
             time.sleep(10 * attempt)
-    raise RuntimeError("Could not reach stats.nba.com after 3 tries")
+            continue
+        if r.status_code == 401:
+            raise RuntimeError("BALLDONTLIE rejected the API key (401). Check balldontlie_key.txt "
+                               "and that the paid plan for this league is active.")
+        if r.status_code == 403:
+            raise RuntimeError(f"BALLDONTLIE says this plan can't use {path} (403). "
+                               "Player game stats need the ALL-STAR plan for each league.")
+        if r.status_code == 429 or r.status_code >= 500:
+            time.sleep(15 * attempt)
+            continue
+        r.raise_for_status()
+        return r.json()
+    raise RuntimeError(f"BALLDONTLIE kept failing on {path} after 6 tries")
 
 
-def build(df: pd.DataFrame) -> dict:
-    df = df.copy()
-    for c in ["MIN", "PTS", "AST", "REB", "BLK", "STL", "TPM"]:
-        df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0).round().astype(int)
-    df = df.sort_values(["PLAYER_ID", "GAME_DATE"])
-    players = []
-    for _, g in df.groupby("PLAYER_ID", sort=False):
-        games = [
-            [str(r.GAME_DATE)[5:10], r.OPPONENT, r.HOME_AWAY, r.MIN, r.PTS, r.AST, r.REB, r.BLK, r.STL, r.TPM]
-            for r in g.itertuples()
-        ]
-        players.append([g.PLAYER_NAME.iloc[-1], g.TEAM_ABBREVIATION.iloc[-1], games])
-    return {"through": str(df.GAME_DATE.max())[:10], "players": players}
+def fetch_all(path: str, params: list, key: str) -> list:
+    rows, cursor, pages = [], None, 0
+    while True:
+        p = list(params) + ([("cursor", cursor)] if cursor is not None else [])
+        body = api_get(path, p, key)
+        rows.extend(body.get("data") or [])
+        pages += 1
+        cursor = (body.get("meta") or {}).get("next_cursor")
+        if not cursor:
+            break
+        time.sleep(PAUSE)
+    log(f"  {path}: {len(rows)} rows in {pages} pages")
+    return rows
 
 
-def free_version(data: dict) -> dict:
-    # points only: date, opponent, home/away, minutes, points
-    return {"through": data["through"],
-            "players": [[n, t, [g[:5] for g in games]] for n, t, games in data["players"]]}
+# ---------- helpers ----------
+
+def local_day(stamp) -> str:
+    """Game date as YYYY-MM-DD in US time. Night games stored in UTC can fall on the next day."""
+    s = str(stamp or "")
+    if "T" in s and len(s) > 10:
+        try:
+            dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+            if dt.tzinfo is not None:
+                dt = dt.replace(tzinfo=None) - timedelta(hours=6)  # close enough for every US kickoff/tip time
+            return dt.strftime("%Y-%m-%d")
+        except ValueError:
+            pass
+    return s[:10]
 
 
-TEASER_MARKS = [20, 25, 30, 35, 40]
+def n(v) -> int:
+    try:
+        return int(round(float(v)))
+    except (TypeError, ValueError):
+        return 0
 
 
-def build_teaser(data: dict) -> dict:
-    max_gp = max(len(g) for _, _, g in data["players"])
+def minutes(v) -> int:
+    s = str(v or "").strip()
+    if not s:
+        return 0
+    if ":" in s:
+        mm, ss = (s.split(":") + ["0"])[:2]
+        return int(round(n(mm) + n(ss) / 60))
+    return n(s)
+
+
+def pack(players: dict) -> dict:
+    """players: id -> {name, team, pos, games:{game_id:(full_date, record)}}"""
+    out, last = [], ""
+    for p in players.values():
+        games = sorted(p["games"].values(), key=lambda x: x[0])
+        if not games:
+            continue
+        last = max(last, games[-1][0])
+        row = [p["name"], p["team"], [g[1] for g in games]]
+        if p.get("pos"):
+            row.append(p["pos"])
+        out.append(row)
+    return {"through": last, "players": out}
+
+
+# ---------- NBA ----------
+# game record: [MM-DD, opp, H/A, min, pts, ast, reb, blk, stl, 3pm]
+
+def build_nba(season: int, key: str) -> dict:
+    teams = {t["id"]: t["abbreviation"] for t in api_get("/nba/v1/teams", [], key).get("data", [])}
+    time.sleep(PAUSE)
+    rows = fetch_all("/nba/v1/stats", [("seasons[]", season), ("per_page", 100)], key)
+    players = {}
+    for s in rows:
+        g, pl, tm = s.get("game") or {}, s.get("player") or {}, s.get("team") or {}
+        if g.get("postseason") or not pl.get("id"):
+            continue
+        mins = minutes(s.get("min"))
+        if mins == 0:
+            continue  # did not play
+        day = local_day(g.get("date"))
+        home = tm.get("id") == g.get("home_team_id")
+        opp = teams.get(g.get("visitor_team_id") if home else g.get("home_team_id"), "?")
+        rec = [day[5:10], opp, "H" if home else "A", mins,
+               n(s.get("pts")), n(s.get("ast")), n(s.get("reb")),
+               n(s.get("blk")), n(s.get("stl")), n(s.get("fg3m"))]
+        p = players.setdefault(pl["id"], {"name": f'{pl.get("first_name", "")} {pl.get("last_name", "")}'.strip(),
+                                          "team": "", "games": {}, "_last": ""})
+        p["games"][g.get("id")] = (day, rec)
+        if day >= p["_last"]:
+            p["_last"], p["team"] = day, tm.get("abbreviation") or p["team"]
+    return pack(players)
+
+
+# ---------- NFL ----------
+# game record: [MM-DD, opp, H/A, week, pass yds, pass td, completions,
+#               rush yds, rush att, receptions, rec yds, rush td, rec td]
+
+NFL_FIELDS = ["passing_yards", "passing_touchdowns", "passing_completions",
+              "rushing_yards", "rushing_attempts", "receptions", "receiving_yards",
+              "rushing_touchdowns", "receiving_touchdowns"]
+
+
+def build_nfl(season: int, key: str) -> dict:
+    rows = fetch_all("/nfl/v1/stats", [("seasons[]", season), ("season_types[]", 2), ("per_page", 100)], key)
+    players = {}
+    for s in rows:
+        g, pl, tm = s.get("game") or {}, s.get("player") or {}, s.get("team") or {}
+        pos = (pl.get("position_abbreviation") or "").upper()
+        if g.get("postseason") or not pl.get("id") or pos not in NFL_POSITIONS:
+            continue
+        if all(s.get(f) is None for f in NFL_FIELDS):
+            continue  # no offensive stats recorded
+        day = local_day(g.get("date"))
+        ht, vt = g.get("home_team") or {}, g.get("visitor_team") or {}
+        home = tm.get("id") == ht.get("id")
+        opp = (vt if home else ht).get("abbreviation") or "?"
+        rec = [day[5:10], opp, "H" if home else "A", n(g.get("week"))] + [n(s.get(f)) for f in NFL_FIELDS]
+        p = players.setdefault(pl["id"], {"name": f'{pl.get("first_name", "")} {pl.get("last_name", "")}'.strip(),
+                                          "team": "", "pos": pos, "games": {}, "_last": ""})
+        p["games"][g.get("id")] = (day, rec)
+        if day >= p["_last"]:
+            p["_last"], p["team"], p["pos"] = day, tm.get("abbreviation") or p["team"], pos
+    return pack(players)
+
+
+# ---------- teasers (public, landing page) ----------
+
+def build_teaser(data: dict, col: int, marks: list, label: str, who=None) -> dict:
+    max_gp = max((len(p[2]) for p in data["players"]), default=0)
     rows = []
-    for name, team, games in data["players"]:
+    for p in data["players"]:
+        name, team, games = p[0], p[1], p[2]
+        if who and (len(p) < 4 or p[3] not in who):
+            continue
         if len(games) < 0.2 * max_gp:
             continue  # skip small samples
-        pts = [g[4] for g in games]
-        rows.append({"name": name, "team": team, "gp": len(pts),
-                     "avg": round(sum(pts) / len(pts), 1),
-                     "hits": [sum(p >= m for p in pts) for m in TEASER_MARKS]})
+        vals = [g[col] for g in games]
+        rows.append({"name": name, "team": team, "gp": len(vals),
+                     "avg": round(sum(vals) / len(vals), 1),
+                     "hits": [sum(v >= m for v in vals) for m in marks]})
     rows.sort(key=lambda r: -r["avg"])
-    return {"through": data["through"], "marks": TEASER_MARKS,
+    return {"through": data["through"], "label": label, "marks": marks,
             "total": len(data["players"]), "players": rows[:2]}
 
+
+LEAGUES = {
+    "nba": {"season": nba_season, "build": build_nba, "file": "data.json", "teaser_file": "teaser.json",
+            "teaser": lambda d: build_teaser(d, 4, [20, 25, 30, 35, 40], "Points")},
+    "nfl": {"season": nfl_season, "build": build_nfl, "file": "nfl.json", "teaser_file": "nfl-teaser.json",
+            "teaser": lambda d: build_teaser(d, 10, [50, 75, 100, 125, 150], "Receiving Yards",
+                                             who={"WR", "TE", "RB", "FB"})},
+}
+
+
+# ---------- Supabase ----------
 
 def upload(bucket: str, name: str, payload: dict) -> None:
     key_file = HERE / "supabase_service_key.txt"
     if not key_file.exists():
-        raise RuntimeError("supabase_service_key.txt is missing, so the full data could not be uploaded")
+        raise RuntimeError("supabase_service_key.txt is missing, so the data could not be uploaded")
     key = key_file.read_text(encoding="utf-8").strip()
     r = requests.post(
         f"{SUPABASE_URL}/storage/v1/object/{bucket}/{name}",
@@ -115,44 +261,47 @@ def upload(bucket: str, name: str, payload: dict) -> None:
         raise RuntimeError(f"Supabase upload of {name} failed ({r.status_code}): {r.text[:200]}")
 
 
-def push() -> None:
-    def git(*args):
-        return subprocess.run(["git", *args], cwd=HERE, capture_output=True, text=True)
-
-    if not git("status", "--porcelain", "data-free.json").stdout.strip():
-        log("No new games since last update; nothing to upload.")
+def run_league(lg: str, key: str, push: bool, season=None) -> None:
+    cfg = LEAGUES[lg]
+    season = season or cfg["season"](date.today())
+    log(f"{lg.upper()} {season}: downloading from BALLDONTLIE")
+    data = cfg["build"](season, key)
+    data["season"] = season
+    if not data["players"]:
+        log(f"{lg.upper()}: no games yet this season; kept the last uploaded file.")
         return
-    git("add", "data-free.json")
-    git("commit", "-m", f"Data update {datetime.now():%Y-%m-%d}")
-    # pick up any changes made on GitHub (e.g. the custom-domain CNAME file) before uploading
-    r = git("pull", "--rebase", "--autostash")
-    if r.returncode != 0:
-        git("rebase", "--abort")
-        raise RuntimeError("git pull failed: " + r.stderr.strip())
-    r = git("push")
-    if r.returncode != 0:
-        raise RuntimeError("git push failed: " + r.stderr.strip())
-    log("Uploaded to GitHub. The site updates within a few minutes.")
+    teaser = cfg["teaser"](data)
+    log(f"{lg.upper()}: {len(data['players'])} players, games through {data['through']}")
+    if push:
+        upload("data", cfg["file"], data)
+        upload("teaser", cfg["teaser_file"], teaser)
+        log(f"{lg.upper()}: uploaded {cfg['file']} (subscribers only) and {cfg['teaser_file']} (landing page).")
+    else:
+        (HERE / cfg["file"]).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        (HERE / cfg["teaser_file"]).write_text(json.dumps(teaser, ensure_ascii=False), encoding="utf-8")
+        log(f"{lg.upper()}: saved {cfg['file']} and {cfg['teaser_file']} here (not uploaded).")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--csv", help="build from a saved CSV instead of downloading")
-    ap.add_argument("--no-push", action="store_true", help="build only, don't upload")
+    ap.add_argument("--league", choices=["nba", "nfl", "both"], default="both")
+    ap.add_argument("--season", type=int, help="override the season year (e.g. 2026)")
+    ap.add_argument("--no-push", action="store_true", help="build and save here, don't upload")
     a = ap.parse_args()
 
+    failed = False
     try:
-        df = pd.read_csv(a.csv) if a.csv else download(SEASON)
-        data = build(df)
-        log(f"Built the data: {len(data['players'])} players, games through {data['through']}")
-        if not a.no_push:
-            upload("data", "data.json", data)
-            log("Uploaded the full data to Supabase (subscribers only).")
-            upload("teaser", "teaser.json", build_teaser(data))
-            log("Uploaded the landing-page teaser (top 2 scorers).")
+        key = api_key()
     except Exception as e:
         log(f"FAILED: {e}")
         sys.exit(1)
+    for lg in (["nba", "nfl"] if a.league == "both" else [a.league]):
+        try:
+            run_league(lg, key, not a.no_push, a.season)
+        except Exception as e:  # one league failing shouldn't stop the other
+            log(f"{lg.upper()} FAILED: {e}")
+            failed = True
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == "__main__":

@@ -2,4 +2,8 @@ update_log.txt
 __pycache__/
 *.csv
 data.json
+nfl.json
+teaser.json
+nfl-teaser.json
 supabase_service_key.txt
+balldontlie_key.txt
