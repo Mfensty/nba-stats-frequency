@@ -92,8 +92,8 @@ td.p .sn{display:none}
  #gridBox table{font-size:13px;table-layout:fixed;width:100%}
  #gridBox th:first-child{width:86px}
  #gridBox table.wide th:first-child{width:74px}
- #gridBox table.wide td.p b .fn{display:none}
- #gridBox table.wide td.p b .sn{display:inline}
+ #gridBox td.p b .fn{display:none}
+ #gridBox td.p b .sn{display:inline}
  #gridBox table.wide td.c .fr{font-family:"Barlow Condensed",Barlow,sans-serif}
  #gridBox table.wide td.c .pc{font-size:13px;letter-spacing:-0.02em}
  #gridBox table.wide td.c .fr{font-size:10px;letter-spacing:-0.03em}
@@ -268,6 +268,7 @@ footer{color:var(--mute);font-size:13px}
   <div class="controls" style="margin-top:10px">
     <input id="q" type="search" placeholder="Search player name" aria-label="Search player name">
     <select id="team" aria-label="Team"><option value="all">All teams</option></select>
+    <select id="mingp" aria-label="Minimum games played"><option value="1">Min games: Any</option></select>
     <select id="msort" class="msort" aria-label="Sort by"></select>
   </div>
   <div class="tabs" role="tablist" id="tabs"></div>
@@ -379,8 +380,8 @@ function resolve(s){const q=norm(s);if(!q)return{p:null,c:[]};const ex=PLAYERS.f
 
 function grid(){
   const th=STATS[state.stat].th,q=norm(state.q),st=state.stat;
-  let rows=PLAYERS.map((p,i)=>({p,i,g:filt(p)})).filter(r=>(!q||r.p.key.includes(q))&&(state.team==='all'||r.p.team===state.team)&&r.g.length>=state.min);
-  $('viewing').innerHTML=`<span>${state.win==='all'?'2026-2027 Season':'Last '+state.win+' Games'}${state.loc==='H'?' · Home Only':state.loc==='A'?' · Away Only':''}</span>`;
+  let rows=PLAYERS.map((p,i)=>({p,i,g:filt(p)})).filter(r=>(!q||r.p.key.includes(q))&&(state.team==='all'||r.p.team===state.team)&&r.p.games.length>=state.min);
+  $('viewing').innerHTML=`<span>${state.win==='all'?'2026-2027 Season':'Last '+state.win+' Games'}${state.loc==='H'?' · Home Only':state.loc==='A'?' · Away Only':''}${state.min>1?` · ${state.min}+ Games Played`:''}</span>`;
   const k=state.sort.k;
   const key=r=>k==='avg'?mean(r.g.map(x=>x[st])):k==='gp'?r.g.length:rate(r.g,st,k).pct;
   const c=cut();rows.forEach(r=>{r.s=key(r);r.sm=insuf(r.g)||isSmall(r.p)?1:0});
@@ -425,6 +426,7 @@ $('ls').innerHTML=Object.entries(STATS).map(([k,v])=>`<option value="${k}">${v.l
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;state.stat=b.dataset.k;if(state.sort.k!=='name'&&state.sort.k!=='gp')state.sort={k:'avg'};document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t===b));regrid()});
 $('q').addEventListener('input',e=>{state.q=e.target.value;regrid()});
 $('team').addEventListener('change',e=>{state.team=e.target.value;regrid()});
+$('mingp').addEventListener('change',e=>{state.min=+e.target.value||1;regrid()});
 $('win').addEventListener('change',e=>{state.win=e.target.value;regrid();lookup();parlay()});
 $('loc').addEventListener('change',e=>{state.loc=e.target.value;regrid();lookup();parlay()});
 const sortBy=h=>{const v=h.dataset.sort;state.sort={k:isNaN(+v)?v:+v};regrid()};
@@ -491,6 +493,8 @@ function ingest(d){
   PLAYERS=d.players.map(([name,team,gs])=>({name,team,key:norm(name),games:gs.map(([date,opp,loc,min,pts,ast=0,reb=0,blk=0,stl=0,tpm=0])=>({date,opp,loc,min,pts,ast,reb,blk,stl,tpm,pr:pts+reb,pa:pts+ast,pra:pts+reb+ast}))}));
   MAXGP=Math.max(1,...PLAYERS.map(p=>p.games.length));
   $('src').textContent=`2026-27 regular season · ${PLAYERS.length} players · games through ${fmtD(THROUGH.slice(5))} · NBA stats`;
+  $('mingp').innerHTML='<option value="1">Min games: Any</option>'+Array.from({length:Math.max(0,MAXGP-1)},(_,k)=>k+2).map(n=>`<option value="${n}"${n===state.min?' selected':''}>Min games: ${n}+</option>`).join('');
+  if(state.min>MAXGP)state.min=1;
   $('team').innerHTML='<option value="all">All teams</option>'+[...new Set(PLAYERS.map(p=>p.team))].sort().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
   $('plist').innerHTML=PLAYERS.map(p=>`<option value="${esc(p.name)}">`).join('')}
 function applyMode(){
