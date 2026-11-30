@@ -116,6 +116,15 @@ td.p .sn{display:none}
 .ovh{margin:16px 0 2px}.ovh .note{margin-left:4px}.ovt{margin-top:10px}.ovt tbody tr{cursor:pointer}.ovt tbody tr:hover td{background:color-mix(in srgb,var(--acc) 12%,var(--panel))}.ovt tr.on td{font-weight:700}.ovt td{font-variant-numeric:tabular-nums}
 .dval{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:21px;font-weight:600;color:var(--ink)}
 select:disabled{opacity:.5}
+.pnav .ts{display:none}
+.rchk{display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;color:var(--mute)}.rchk input{width:18px;height:18px;accent-color:var(--acc)}
+#rankBox th:first-child,#rankBox td:first-child{position:static;text-align:center;width:56px}
+#rankBox th:nth-child(2),#rankBox td.p{text-align:left}
+#rankBox td.p{cursor:pointer}#rankBox td.p:hover .fn{text-decoration:underline}
+#rankBox td.rk{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:20px;font-weight:600;color:var(--mute)}
+#rankBox tr.top td.rk{color:var(--acc)}
+@media(max-width:600px){.pnav .tl{display:none}.pnav .ts{display:inline}
+ #rankBox th,#rankBox td{padding:7px 4px}#rankBox th{font-size:14px}#rankBox td.p{white-space:normal}#rankBox td.p b{font-size:14px;line-height:1.2}#rankBox td.p small{font-size:11px}#rankBox th:first-child,#rankBox td:first-child{width:34px}#rankBox .dval{font-size:18px}#rankBox td.gp{font-size:13px}}
 @media(max-width:600px){.ovt{table-layout:fixed;font-size:13px}.ovt th,.ovt td{padding:6px 3px}.ovt th{font-size:13px;white-space:normal;line-height:1.1}.ovt th:first-child,.ovt td:first-child{width:30%;white-space:normal;padding-left:6px}}
 .pnav{align-items:center}.lgseg{margin:0 0 16px}.lgseg button,.tseg button{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:18px;letter-spacing:.04em;padding:0 18px}.tseg{margin:0 0 12px}
 @media(max-width:600px){.lgseg{display:flex}.lgseg button{flex:1}.pnav{flex-wrap:nowrap;gap:6px}.pnav a{flex:1;justify-content:center;text-align:center;padding-left:4px;padding-right:4px;font-size:14px;white-space:nowrap}}
@@ -227,7 +236,7 @@ footer{color:var(--mute);font-size:13px}
     <div class="brandtext"><h1 class="wm">STATTER<span>GRAM</span></h1><p class="tagline" id="tagline">NBA &amp; NFL Statistics Frequency</p></div>
     <div class="acct" id="acct"></div>
   </div>
-  <nav class="pnav" id="pnav" aria-label="Sections" hidden><a href="#grid" data-v="grid">Frequency Grid</a><a href="#player" data-v="player">Individual Statistics</a></nav>
+  <nav class="pnav" id="pnav" aria-label="Sections" hidden><a href="#grid" data-v="grid"><span class="tl">Frequency Grid</span><span class="ts">Grid</span></a><a href="#rank" data-v="rank"><span class="tl">Player Rankings</span><span class="ts">Rankings</span></a><a href="#player" data-v="player"><span class="tl">Individual Statistics</span><span class="ts">Individual</span></a></nav>
 </div></header>
 
 <main>
@@ -287,6 +296,24 @@ footer{color:var(--mute);font-size:13px}
   <div class="scroll" id="gridBox"><div class="empty">Loading players…</div></div>
   <div id="moreBox"></div>
   <div class="note keyl" style="margin-top:8px"><p><span class="small">Small Sample Size</span> = <span id="smallNote"></span></p><p id="insufNote"></p><p id="oddsNote"></p></div>
+</div></section>
+</div>
+
+<div id="view-rank" hidden>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="seg lgseg" id="rlgseg" role="group" aria-label="League"><button type="button" data-lg="nba" aria-pressed="true">NBA</button><button type="button" data-lg="nfl" aria-pressed="false">NFL</button></div>
+  <p class="lede">Season leaders in every category. Tap a player to open his Individual Statistics.</p>
+  <p class="note" id="rsrc"></p>
+  <div class="controls">
+    <input id="rq" type="search" placeholder="Search player name" aria-label="Search player name">
+    <select id="rteam" aria-label="Team"><option value="all">All teams</option></select>
+    <label class="rchk"><input type="checkbox" id="rall"> Include small samples</label>
+  </div>
+  <div class="tabs" role="tablist" id="rtabs"></div>
+  <p id="rviewing" class="viewing" style="margin-top:16px"></p>
+  <div class="scroll" id="rankBox"><div class="empty">Loading players…</div></div>
+  <div id="rmore"></div>
+  <p class="note" id="rnote" style="margin-top:8px"></p>
 </div></section>
 </div>
 
@@ -457,8 +484,41 @@ function lookup(){
 
 function select(i,k,quiet){const p=PLAYERS[i];state.sel={i,stat:state.stat,k};$('lp').value=p.name;drawLs(LGK);$('ls').value=state.stat;$('ln').value=k;grid();lookup();if(!quiet){if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}}
 const regrid=()=>{state.limit=25;grid()};
+const RANK={
+ nba:{per:true,cats:[{k:'pts',label:'PPG'},{k:'ast',label:'APG'},{k:'reb',label:'RPG'},{k:'blk',label:'BPG'},{k:'stl',label:'SPG'},{k:'tpm',label:'3PM'},{k:'pr',label:'P+R'},{k:'pa',label:'P+A'},{k:'pra',label:'PRA'}]},
+ nfl:{per:false,cats:[{k:'pyd',label:'Passing Yards'},{k:'ptd',label:'Passing TD'},{k:'cmp',label:'Completions'},{k:'ratt',label:'Rushing Attempts'},{k:'ryd',label:'Rush Yards'},{k:'rtd',label:'Rush TDs'},{k:'rec',label:'Receptions'},{k:'recyd',label:'Receiving Yards'},{k:'rectd',label:'Receiving TDs'},{k:'rry',label:'Total Yards',note:'rushing + receiving'},{k:'td',label:'Total Touchdowns',note:'rushing + receiving'}]}};
+const rstate={cat:{nba:'pts',nfl:'pyd'},q:'',team:'all',all:false,limit:50};
+function rank(){
+  const R=RANK[LGK],cat=R.cats.find(c=>c.k===rstate.cat[LGK])||R.cats[0];
+  $('rlgseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===LGK));
+  $('rtabs').innerHTML=R.cats.map(c=>`<button class="tab" role="tab" data-k="${c.k}" aria-selected="${c===cat}">${c.label}</button>`).join('');
+  const teams=[...new Set(PLAYERS.map(p=>p.team))].sort();if(rstate.team!=='all'&&!teams.includes(rstate.team))rstate.team='all';
+  $('rteam').innerHTML='<option value="all">All teams</option>'+teams.map(t=>`<option${t===rstate.team?' selected':''}>${esc(t)}</option>`).join('');
+  $('rsrc').textContent=$('src').textContent;
+  if(!PLAYERS.length){$('rankBox').innerHTML=`<div class="empty">${L.name} data isn't available yet. It appears after the next nightly update.</div>`;$('rmore').innerHTML='';$('rviewing').innerHTML='';$('rnote').textContent='';return}
+  const sum=(g,k)=>g.reduce((a,x)=>a+(x[k]||0),0),fmt=v=>cat.pct?v.toFixed(1)+'%':R.per?v.toFixed(1):String(Math.round(v));
+  let rows=PLAYERS.map((p,i)=>{const g=p.games,n=g.length;if(cat.pct){const m=sum(g,cat.pct.m),a=sum(g,cat.pct.a);return{p,i,n,v:a?100*m/a:0,sec:`${m} / ${a}`,ok:a>0&&a/n>=cat.pct.min}}
+    const t=sum(g,cat.k);return{p,i,n,v:R.per?t/n:t,sec:R.per?String(t):(t/n).toFixed(1),ok:t>0}})
+    .filter(r=>r.ok&&(rstate.all||!isSmall(r.p))&&(rstate.team==='all'||r.p.team===rstate.team));
+  rows.sort((a,b)=>b.v-a.v||a.p.name.localeCompare(b.p.name));
+  let prev=null,rk=0;rows.forEach((r,j)=>{const f=fmt(r.v);if(f!==prev){rk=j+1;prev=f}r.rk=rk});
+  $('rviewing').innerHTML=`<span>${L.seasonName(SEASON)} · ${esc(cat.label)}${cat.note?' ('+cat.note+')':''}${rstate.team!=='all'?' · '+esc(rstate.team):''}</span>`;
+  $('rnote').innerHTML=`Ranked: players who have played at least ${L.smallTxt} of the most games anyone has played (${MAXGP})${rstate.all?' (turned off: small samples included)':''}${cat.pct?`, with at least ${cat.pct.min} ${cat.pct.unit}`:''}. ${R.per&&!cat.pct?'Per-game averages; Total is the season total.':cat.pct?'':'Season totals; Per game is the average.'}`;
+  const q=norm(rstate.q),list=q?rows.filter(r=>r.p.key.includes(q)):rows;
+  if(!list.length){$('rankBox').innerHTML=`<div class="empty">${cat.pct&&!PLAYERS.some(p=>p.games.some(x=>x[cat.pct.a]))?`${esc(cat.label)} appears after the next nightly update.`:'No player matches these filters.'}</div>`;$('rmore').innerHTML='';return}
+  const shown=list.slice(0,rstate.limit);
+  $('rankBox').innerHTML=`<table><thead><tr><th>Rank</th><th>Player</th><th>GP</th><th>${esc(cat.label)}</th><th>${cat.pct?cat.pct.sec:R.per?'Total':'Per game'}</th></tr></thead><tbody>${shown.map(r=>`<tr${r.rk<=3?' class="top"':''}><td class="rk">${r.rk}</td><td class="p" data-i="${r.i}" tabindex="0" title="Open ${esc(r.p.name)} in Individual Statistics"><b><span class="fn">${esc(r.p.name)}</span>${isSmall(r.p)?SMALL:''}</b><small>${esc(r.p.team)}${r.p.pos?' · '+esc(r.p.pos):''}</small></td><td class="gp">${r.n}</td><td><span class="dval">${fmt(r.v)}</span></td><td class="gp">${r.sec}</td></tr>`).join('')}</tbody></table>`;
+  $('rmore').innerHTML=`<p class="note" style="text-align:center;margin:10px 0 0">Showing ${shown.length} of ${list.length} players</p>${list.length>rstate.limit?'<button class="btn2 more" id="rmoreBtn" type="button">Show 50 more</button>':''}`}
+$('rtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;rstate.cat[LGK]=b.dataset.k;rstate.limit=50;rank()});
+$('rlgseg').addEventListener('click',e=>{const b=e.target.closest('button[data-lg]');if(!b||b.dataset.lg===LGK)return;rstate.team='all';rstate.limit=50;setLeague(b.dataset.lg);rank()});
+$('rq').addEventListener('input',e=>{rstate.q=e.target.value;rstate.limit=50;rank()});
+$('rteam').addEventListener('change',e=>{rstate.team=e.target.value;rstate.limit=50;rank()});
+$('rall').addEventListener('change',e=>{rstate.all=e.target.checked;rank()});
+$('rmore').addEventListener('click',e=>{if(e.target.id==='rmoreBtn'){rstate.limit+=50;rank()}});
+$('rankBox').addEventListener('click',e=>{const n=e.target.closest('td.p[data-i]');if(n)openPlayer(+n.dataset.i)});
+$('rankBox').addEventListener('keydown',e=>{const n=e.target.closest('td.p[data-i]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPlayer(+n.dataset.i)}});
 $('lgseg').addEventListener('click',e=>{const b=e.target.closest('button[data-lg]');if(b)location.hash=b.dataset.lg});
-function view(v){if(!PRO){$('view-grid').hidden=true;$('view-player').hidden=true;return}if(v!=='player'&&!LG[v])v=LGK;if(LG[v]&&v!==LGK){setLeague(v)}const isG=v!=='player';$('pwPlayer').hidden=PRO;$('playerCard').hidden=!PRO;$('pwLogin').hidden=!!USER;$('view-grid').hidden=!isG;$('view-player').hidden=isG;$('lgseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===LGK));document.querySelectorAll('.pnav a').forEach(a=>{if(a.dataset.v===(isG?'grid':'player'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function view(v){if(!PRO){$('view-grid').hidden=true;$('view-player').hidden=true;$('view-rank').hidden=true;return}if(v!=='player'&&v!=='rank'&&!LG[v])v=LGK;if(LG[v]&&v!==LGK){setLeague(v)}const nv=v==='player'||v==='rank'?v:'grid',isG=nv==='grid';$('pwPlayer').hidden=PRO;$('playerCard').hidden=!PRO;$('pwLogin').hidden=!!USER;$('view-grid').hidden=!isG;$('view-player').hidden=nv!=='player';$('view-rank').hidden=nv!=='rank';if(nv==='rank')rank();$('lgseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===LGK));document.querySelectorAll('.pnav a').forEach(a=>{if(a.dataset.v===nv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 addEventListener('hashchange',()=>{view(location.hash.slice(1));scrollTo(0,0)});
 view(location.hash.slice(1));
 $('msort').addEventListener('change',e=>{const v=e.target.value;state.sort={k:isNaN(+v)?v:+v};regrid()});
