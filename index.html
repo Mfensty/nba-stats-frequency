@@ -353,12 +353,12 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const LG={
- nba:{name:'NBA',file:'data.json',teaser:'teaser.json',def:'ast',together:'shared the floor',who:'scorers',
+ nba:{name:'NBA',small:0.2,smallTxt:'20%',file:'data.json',teaser:'teaser.json',def:'ast',together:'shared the floor',who:'scorers',
   seasonName:y=>`${y}-${y+1} Season`,seasonSrc:y=>`${y}-${String(y+1).slice(2)} regular season`,
   stats:{pts:{label:'Points',th:[10,15,20,25,30,35,40,45,50]},ast:{label:'Assists',th:[2,4,6,8,10,12]},reb:{label:'Rebounds',th:[2,4,6,8,10,12]},blk:{label:'Blocks',th:[1,2,3,4,5,6]},stl:{label:'Steals',th:[1,2,3,4,5,6]},tpm:{label:'3PM',th:[1,2,3,4,5,6]},pr:{label:'P+R',th:[15,20,25,30,35,40,45,50]},pa:{label:'P+A',th:[15,20,25,30,35,40,45,50]},pra:{label:'PRA',th:[20,25,30,35,40,45,50,55,60]}},
   parse:([date,opp,loc,min,pts,ast=0,reb=0,blk=0,stl=0,tpm=0])=>({date,opp,loc,min,pts,ast,reb,blk,stl,tpm,pr:pts+reb,pa:pts+ast,pra:pts+reb+ast}),
   tip:x=>`${x.min} min`},
- nfl:{name:'NFL',file:'nfl.json',teaser:'nfl-teaser.json',def:'pyd',together:'played together',who:'receivers',
+ nfl:{name:'NFL',small:0.5,smallTxt:'half',file:'nfl.json',teaser:'nfl-teaser.json',def:'pyd',together:'played together',who:'receivers',
   seasonName:y=>`${y} Season`,seasonSrc:y=>`${y} regular season`,
   stats:{pyd:{label:'Pass Yds',lab:'passing yards',th:[150,200,225,250,275,300,350],pos:['QB']},ptd:{label:'Pass TD',lab:'passing TDs',th:[1,2,3,4],pos:['QB']},cmp:{label:'Completions',lab:'completions',th:[15,18,20,23,25,30],pos:['QB']},ryd:{label:'Rush Yds',lab:'rushing yards',th:[25,40,50,60,75,100,125],pos:['RB','FB','QB']},ratt:{label:'Rush Att',lab:'rushing attempts',th:[8,10,12,15,18,20,25],pos:['RB','FB','QB']},rec:{label:'Receptions',lab:'receptions',th:[2,3,4,5,6,7,8],pos:['WR','TE','RB','FB']},recyd:{label:'Rec Yds',lab:'receiving yards',th:[25,40,50,60,75,100,125],pos:['WR','TE','RB','FB']},rry:{label:'Rush+Rec Yds',lab:'rushing + receiving yards',th:[50,70,80,90,100,125,150],pos:['RB','WR','TE','FB']},td:{label:'Anytime TD',lab:'rushing + receiving TDs',th:[1,2,3],pos:['RB','WR','TE','FB','QB']}},
   parse:([date,opp,loc,wk,pyd,ptd,cmp,ryd,ratt,rec,recyd,rtd,rectd])=>({date,opp,loc,wk,pyd,ptd,cmp,ryd,ratt,rec,recyd,rtd,rectd,rry:ryd+recyd,td:rtd+rectd}),
@@ -377,7 +377,7 @@ const wilson=(h,n)=>{if(!n)return[0,0];const z=1.96,p=h/n,d=1+z*z/n,c=p+z*z/(2*n
 const pc=x=>Math.round(x*100)+'%';
 const heat=p=>`color-mix(in srgb,hsl(${Math.round(p*120)} 72% 45%) 42%,var(--panel))`;
 const heatInk=p=>`light-dark(hsl(${Math.round(p*120)} 75% 32%),hsl(${Math.round(p*120)} 70% 62%))`;
-let MAXGP=1;const cut=()=>0.2*MAXGP;const isSmall=p=>p.games.length<0.2*(p.mx||MAXGP);
+let MAXGP=1;const cut=()=>0.2*MAXGP;const isSmall=p=>p.games.length<LG[p.lg||LGK].small*(p.mx||MAXGP);
 const SMALL='<span class="small">Small Sample Size</span>';
 const INSUF='<span class="insuf">Insufficient Games Played</span>';
 const insuf=g=>state.win!=='all'&&g.length<+state.win;
@@ -403,7 +403,7 @@ function grid(){
   const key=r=>k==='avg'?mean(r.g.map(x=>x[st])):k==='gp'?r.g.length:rate(r.g,st,k).pct;
   const c=cut();rows.forEach(r=>{r.s=key(r);r.sm=insuf(r.g)||isSmall(r.p)?1:0});
   rows.sort(k==='name'?(a,b)=>a.p.name.localeCompare(b.p.name):k==='gp'?(a,b)=>b.s-a.s:(a,b)=>a.sm-b.sm||b.s-a.s||b.g.length-a.g.length);
-  $('smallNote').textContent=`has played fewer than 20% of the most games anyone has played this season (${MAXGP}), so read with caution. Tagged players sort to the bottom.`;
+  $('smallNote').textContent=`has played fewer than ${L.smallTxt} of the most games anyone has played this season (${MAXGP}), so read with caution. Tagged players sort to the bottom.`;
   $('insufNote').innerHTML=state.win==='all'?'':`${INSUF} = has played fewer than ${state.win} games${state.loc!=='all'?(state.loc==='H'?' at home':' away'):''}, so this isn't a true last ${state.win}.`;
   if(!PLAYERS.length){$('gridBox').innerHTML=`<div class="empty">${L.name} data isn't available yet. It appears after the next nightly update.</div>`;$('moreBox').innerHTML='';return}
   if(!rows.length){$('gridBox').innerHTML=`<div class="empty">No player matches these filters${state.q?` and “${esc(state.q)}”`:''}.</div>`;$('moreBox').innerHTML='';return}

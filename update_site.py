@@ -215,14 +215,14 @@ def build_nfl(season: int, key: str) -> dict:
 
 # ---------- teasers (public, landing page) ----------
 
-def build_teaser(data: dict, col: int, marks: list, label: str, who=None) -> dict:
+def build_teaser(data: dict, col: int, marks: list, label: str, who=None, small=0.2) -> dict:
     max_gp = max((len(p[2]) for p in data["players"]), default=0)
     rows = []
     for p in data["players"]:
         name, team, games = p[0], p[1], p[2]
         if who and (len(p) < 4 or p[3] not in who):
             continue
-        if len(games) < 0.2 * max_gp:
+        if len(games) < small * max_gp:
             continue  # skip small samples
         vals = [g[col] for g in games]
         rows.append({"name": name, "team": team, "gp": len(vals),
@@ -238,7 +238,7 @@ LEAGUES = {
             "teaser": lambda d: build_teaser(d, 4, [20, 25, 30, 35, 40], "Points")},
     "nfl": {"season": nfl_season, "build": build_nfl, "file": "nfl.json", "teaser_file": "nfl-teaser.json",
             "teaser": lambda d: build_teaser(d, 10, [50, 75, 100, 125, 150], "Receiving Yards",
-                                             who={"WR", "TE", "RB", "FB"})},
+                                             who={"WR", "TE", "RB", "FB"}, small=0.5)},
 }
 
 
