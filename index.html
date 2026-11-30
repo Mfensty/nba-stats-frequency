@@ -112,6 +112,11 @@ td.p .sn{display:none}
 .card.merged{padding:0}
 @media(max-width:600px){.merged>div{padding:18px 16px}.seg button{flex:1}}
 [hidden]{display:none!important}
+#gridBox td.p[data-i]{cursor:pointer}#gridBox td.p[data-i]:hover .fn,#gridBox td.p[data-i]:hover .sn{text-decoration:underline}
+.ovh{margin:16px 0 2px}.ovh .note{margin-left:4px}.ovt{margin-top:10px}.ovt tbody tr{cursor:pointer}.ovt tbody tr:hover td{background:color-mix(in srgb,var(--acc) 12%,var(--panel))}.ovt tr.on td{font-weight:700}.ovt td{font-variant-numeric:tabular-nums}
+.dval{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:21px;font-weight:600;color:var(--ink)}
+select:disabled{opacity:.5}
+@media(max-width:600px){.ovt{table-layout:fixed;font-size:13px}.ovt th,.ovt td{padding:6px 3px}.ovt th{font-size:13px;white-space:normal;line-height:1.1}.ovt th:first-child,.ovt td:first-child{width:30%;white-space:normal;padding-left:6px}}
 .pnav{align-items:center}.lgseg{margin-right:6px}.lgseg button,.tseg button{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:18px;letter-spacing:.04em;padding:0 18px}.tseg{margin:0 0 12px}
 @media(max-width:600px){.lgseg{flex:1 1 100%;margin:0 0 4px}.lgseg button{flex:1}}
 .brandrow{flex-wrap:wrap}
@@ -265,6 +270,8 @@ footer{color:var(--mute);font-size:13px}
   <div class="controls shared" id="shared">
     <button class="lockover" id="lockover" type="button" aria-label="Season, home and away, and odds filters are for subscribers" hidden></button>
     <select id="win" aria-label="Games window"><option value="all" id="winAll">2026-2027 Season</option><option value="10">Last 10 games</option><option value="5">Last 5 games</option></select>
+    <select id="wk" aria-label="Week" hidden><option value="all">Week</option></select>
+    <select id="opp" aria-label="Opponent" hidden><option value="all">Opponent</option></select>
     <select id="loc" aria-label="Home or away"><option value="all">Home &amp; Away</option><option value="H">Home only</option><option value="A">Away only</option></select>
     <div class="seg" id="fmtseg" role="group" aria-label="Show as"><button type="button" data-f="pct" aria-pressed="true">%</button><button type="button" data-f="odds" aria-pressed="false">Odds</button></div>
   </div>
@@ -369,9 +376,9 @@ const defK=th=>th[Math.min(3,th.length-1)];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fmtD=md=>{const [m,d]=String(md).split('-');return MON[+m-1]+' '+(+d)};
 let PLAYERS=[],THROUGH='',USER=null,PRO=false;
-const state={fmt:'pct',stat:L.def,win:'all',loc:'all',q:'',team:'all',min:1,sort:{k:'avg'},limit:25,sel:null};
+const state={fmt:'pct',stat:L.def,win:'all',loc:'all',q:'',team:'all',min:1,sort:{k:'avg'},limit:25,sel:null,wk:'all',opp:'all'};
 
-const filt=(p,win=state.win,loc=state.loc)=>{let g=p.games;if(loc!=='all')g=g.filter(x=>x.loc===loc);if(win!=='all')g=g.slice(-Number(win));return g};
+const filt=(p,win=state.win,loc=state.loc,wk=state.wk,opp=state.opp)=>{let g=p.games;if(loc!=='all')g=g.filter(x=>x.loc===loc);if(p.lg==='nfl'){if(wk!=='all')g=g.filter(x=>String(x.wk)===wk);if(opp!=='all')g=g.filter(x=>x.opp===opp)}if(win!=='all')g=g.slice(-Number(win));return g};
 const rate=(g,stat,k)=>{const h=g.filter(x=>x[stat]>=k).length;return{h,n:g.length,pct:g.length?h/g.length:0}};
 const wilson=(h,n)=>{if(!n)return[0,0];const z=1.96,p=h/n,d=1+z*z/n,c=p+z*z/(2*n),m=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return[Math.max(0,(c-m)/d),Math.min(1,(c+m)/d)]};
 const pc=x=>Math.round(x*100)+'%';
@@ -397,8 +404,9 @@ function resolve(s){const q=norm(s);if(!q)return{p:null,c:[]};const exs=ALLP.fil
 
 function grid(){
   const th=STATS[state.stat].th,q=norm(state.q),st=state.stat;
-  let rows=PLAYERS.map((p,i)=>({p,i,g:filt(p)})).filter(r=>(!q||r.p.key.includes(q))&&(state.team==='all'||r.p.team===state.team)&&r.p.games.length>=state.min&&(!STATS[st].pos||!r.p.pos||STATS[st].pos.includes(r.p.pos)));
-  $('viewing').innerHTML=`<span>${state.win==='all'?L.seasonName(SEASON):'Last '+state.win+' Games'}${state.loc==='H'?' · Home Only':state.loc==='A'?' · Away Only':''}${state.min>1?` · ${state.min}+ Games Played`:''}</span>`;
+  const narrow=state.wk!=='all'||state.opp!=='all';
+  let rows=PLAYERS.map((p,i)=>({p,i,g:filt(p)})).filter(r=>(!narrow||r.g.length)&&(!q||r.p.key.includes(q))&&(state.team==='all'||r.p.team===state.team)&&r.p.games.length>=state.min&&(!STATS[st].pos||!r.p.pos||STATS[st].pos.includes(r.p.pos)));
+  $('viewing').innerHTML=`<span>${state.win==='all'?L.seasonName(SEASON):'Last '+state.win+' Games'}${state.loc==='H'?' · Home Only':state.loc==='A'?' · Away Only':''}${LGK==='nfl'&&state.wk!=='all'?' · Week '+state.wk:''}${LGK==='nfl'&&state.opp!=='all'?' · vs '+esc(state.opp):''}${state.min>1?` · ${state.min}+ Games Played`:''}</span>`;
   const k=state.sort.k;
   const key=r=>k==='avg'?mean(r.g.map(x=>x[st])):k==='gp'?r.g.length:rate(r.g,st,k).pct;
   const c=cut();rows.forEach(r=>{r.s=key(r);r.sm=insuf(r.g)||isSmall(r.p)?1:0});
@@ -406,31 +414,41 @@ function grid(){
   $('smallNote').textContent=`has played fewer than ${L.smallTxt} of the most games anyone has played this season (${MAXGP}), so read with caution. Tagged players sort to the bottom.`;
   $('insufNote').innerHTML=state.win==='all'?'':`${INSUF} = has played fewer than ${state.win} games${state.loc!=='all'?(state.loc==='H'?' at home':' away'):''}, so this isn't a true last ${state.win}.`;
   if(!PLAYERS.length){$('gridBox').innerHTML=`<div class="empty">${L.name} data isn't available yet. It appears after the next nightly update.</div>`;$('moreBox').innerHTML='';return}
-  if(!rows.length){$('gridBox').innerHTML=`<div class="empty">No player matches these filters${state.q?` and “${esc(state.q)}”`:''}.</div>`;$('moreBox').innerHTML='';return}
+  if(!rows.length){$('gridBox').innerHTML=`<div class="empty">No player matches these filters${narrow?' (no games for that week or opponent)':''}${state.q?` and “${esc(state.q)}”`:''}.</div>`;$('moreBox').innerHTML='';return}
   $('msort').innerHTML=[['avg','Sort: Average'],['gp','Sort: Games played'],['name','Sort: Name'],...th.map(t=>[t,'Sort: '+t+'+ hit rate'])].map(([v,l])=>`<option value="${v}"${String(k)===String(v)?' selected':''}>${l}</option>`).join('');
   const shown=rows.slice(0,state.limit),hd=(kk,t)=>`<th class="sortable${k===kk?' sorted':''}" data-sort="${kk}" tabindex="0" aria-sort="${k===kk?'descending':'none'}">${t}${k===kk?' ↓':''}</th>`;
   $('gridBox').innerHTML=`<table${th.length>6?' class="wide"':''}><thead><tr>${hd('name','Player')}${hd('gp','GP')}${hd('avg','Avg')}${th.map(t=>hd(t,t+'+')).join('')}</tr></thead><tbody>${shown.map(({p,i,g})=>{
-    return`<tr><td class="p"><b><span class="fn">${esc(p.name)}</span><span class="sn">${esc(p.name.replace(/^(\S)\S*\s+/,"$1. "))}</span>${tag(p,g)}</b><small>${esc(p.team)}</small><span class="mstat">${g.length} GP · ${mean(g.map(x=>x[st])).toFixed(1)} avg</span></td><td class="gp">${g.length}</td><td class="gp">${mean(g.map(x=>x[st])).toFixed(1)}</td>${th.map(t=>{const r=rate(g,st,t);
+    return`<tr><td class="p" data-i="${i}" tabindex="0" title="Open ${esc(p.name)} in Individual Statistics"><b><span class="fn">${esc(p.name)}</span><span class="sn">${esc(p.name.replace(/^(\S)\S*\s+/,"$1. "))}</span>${tag(p,g)}</b><small>${esc(p.team)}</small><span class="mstat">${g.length} GP · ${mean(g.map(x=>x[st])).toFixed(1)} avg</span></td><td class="gp">${g.length}</td><td class="gp">${mean(g.map(x=>x[st])).toFixed(1)}</td>${th.map(t=>{const r=rate(g,st,t);
       const sel=state.sel&&state.sel.i===i&&state.sel.stat===st&&state.sel.k===t;
       return`<td class="c${sel?' sel':''}" tabindex="0" data-i="${i}" data-k="${t}" data-t="${t}+" style="background:${heat(r.pct)}"><span class="pc"${state.fmt==='odds'&&(r.pct>=1||r.pct<=0)?' title="No fair odds at 0% or 100%"':''}>${show(r.pct)}</span><span class="fr">${r.h}/${r.n}</span></td>`}).join('')}</tr>`}).join('')}</tbody></table>`;
   $('moreBox').innerHTML=`<p class="note" style="text-align:center;margin:10px 0 0">Showing ${shown.length} of ${rows.length} players</p>${rows.length>state.limit?'<button class="btn2 more" id="more" type="button">Show 25 more</button>':''}`;
   return rows}
 
+
+function overview(p,stat){
+  const S=Object.entries(LG[p.lg].stats).filter(([k,v])=>!v.pos||!p.pos||v.pos.includes(p.pos));
+  const cols=[['Season',filt(p,'all','all','all','all')],['Last 10',filt(p,'10','all','all','all')],['Last 5',filt(p,'5','all','all','all')],['Home',filt(p,'all','H','all','all')],['Away',filt(p,'all','A','all','all')]];
+  const av=(g,k)=>g.length?mean(g.map(x=>x[k])).toFixed(1):'–';
+  return`<p class="ovh"><b>${esc(p.name)}</b><span class="note">${LG[p.lg].name} · ${esc(p.team)}${p.pos?' · '+esc(p.pos):''} · ${p.games.length} games played</span>${isSmall(p)?SMALL:''}</p>
+  <p class="note" style="margin:0">${stat?'Enter a number to see how often he reaches it.':'Averages by stat. Tap a stat to see his hit rates, or pick a stat and a number above.'}</p>
+  <div class="scroll"><table class="ovt"><thead><tr><th>Stat</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${S.map(([k,v])=>`<tr data-st="${k}" tabindex="0"${k===stat?' class="on"':''}><td>${esc(v.label)}</td>${cols.map(([n,g])=>`<td>${av(g,k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function openPlayer(i){const p=PLAYERS[i];state.sel=null;$('lp').value=p.name;drawLs(p.lg||LGK);$('ln').value='';grid();lookup();if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}
+function pickStat(st){$('ls').value=st;if($('ln').value==='')$('ln').value=defK(LG[$('ls').dataset.lg].stats[st].th);state.sel=null;lookup()}
 function lookup(){
   const {p,c}=resolve($('lp').value),k=Number($('ln').value);
   if(p&&$('ls').dataset.lg!==p.lg){const cur=$('ls').value;drawLs(p.lg);if(LG[p.lg].stats[cur])$('ls').value=cur}
   const stat=$('ls').value;
   if(!p){state.cur=null;$('addLeg').disabled=true;$('lout').innerHTML=c.length>1?`<p class="note">${c.length} players match. Pick one from the list.</p>`:`<p class="note">Type a player's name to see his numbers.</p>`;return}
-  if($('ln').value===''){state.cur=null;$('addLeg').disabled=true;$('lout').innerHTML=`<p class="note">Enter a number.</p>`;return}
+  if(!stat||$('ln').value===''){state.cur=null;$('addLeg').disabled=true;$('lout').innerHTML=overview(p,stat);return}
   const g=filt(p),r=rate(g,stat,k),[lo,hi]=wilson(r.h,r.n),vals=g.map(x=>x[stat]);
   const lab=labOf(stat,p.lg);
   $('lout').innerHTML=`<div class="big"><span class="num" style="color:${heatInk(r.pct)}">${show(r.pct)}</span><span class="of">${esc(p.name)} had ${k}+ ${lab} in ${r.h} of ${r.n} games</span></div>
   <p class="ci">${state.fmt==='odds'?`That's a ${pc(r.pct)} hit rate. `:`Fair odds: ${odds(r.pct)}. `}95% likely range: ${show(lo)} to ${show(hi)}</p>${tag(p,g)?`<p style="margin:-6px 0 14px">${tag(p,g)} <span class="note">${p.games.length} games played this season${insuf(g)?`, only ${r.n} of ${state.win} in this view`:''}</span></p>`:''}
   <div class="kpis k2"><div><b>${vals.length?mean(vals).toFixed(1):'–'}</b><span>Average</span></div><div><b>${median(vals)??'–'}</b><span>Median</span></div></div>
   <h3 class="sph">Splits</h3>
-  <div class="splits">${[['Season',filt(p,'all','all')],['Last 10',filt(p,'10','all')],['Last 5',filt(p,'5','all')],['Home',filt(p,'all','H')],['Away',filt(p,'all','A')]].map(([n,gg])=>{const q=rate(gg,stat,k);return`<div style="background:${gg.length?heat(q.pct):'var(--panel)'}"><span class="sl">${n}</span><b>${gg.length?show(q.pct):'–'}</b><span class="fr">${q.h}/${q.n}</span></div>`}).join('')}</div>
+  <div class="splits">${[['Season',filt(p,'all','all','all','all')],['Last 10',filt(p,'10','all','all','all')],['Last 5',filt(p,'5','all','all','all')],['Home',filt(p,'all','H','all','all')],['Away',filt(p,'all','A','all','all')]].map(([n,gg])=>{const q=rate(gg,stat,k);return`<div style="background:${gg.length?heat(q.pct):'var(--panel)'}"><span class="sl">${n}</span><b>${gg.length?show(q.pct):'–'}</b><span class="fr">${q.h}/${q.n}</span></div>`}).join('')}</div>
   <div class="strip">${g.map(x=>`<div class="gw" title="${esc(fmtD(x.date))} ${x.loc==='H'?'vs':'@'} ${esc(x.opp)}: ${x[stat]} ${lab}, ${esc(LG[p.lg].tip(x))}"><div class="g${x[stat]>=k?' h':''}">${x[stat]}</div><span class="o${x.loc==='A'?' a':''}">${x.loc==='A'?'@':''}${esc(x.opp)}</span></div>`).join('')}</div>
-  <div class="legend"><span><i style="background:var(--hit)"></i>Hit</span><span><i style="background:var(--miss)"></i>Missed</span><span>Oldest → newest${state.win!=='all'||state.loc!=='all'?` · showing the grid's ${state.win==='all'?'season':'last '+state.win+' games'}${state.loc==='H'?', home only':state.loc==='A'?', away only':''} view`:''}</span></div></div>`;
+  <div class="legend"><span><i style="background:var(--hit)"></i>Hit</span><span><i style="background:var(--miss)"></i>Missed</span><span>Oldest → newest${state.win!=='all'||state.loc!=='all'||(p.lg==='nfl'&&(state.wk!=='all'||state.opp!=='all'))?` · showing the grid's ${state.win==='all'?'season':'last '+state.win+' games'}${state.loc==='H'?', home only':state.loc==='A'?', away only':''}${p.lg==='nfl'&&state.wk!=='all'?', week '+state.wk:''}${p.lg==='nfl'&&state.opp!=='all'?', vs '+esc(state.opp):''} view`:''}</span></div></div>`;
   state.cur={lg:p.lg,p,stat,k,r,lo,hi};$('addLeg').disabled=false;$('addLeg').textContent='Add to parlay'}
 
 function select(i,k,quiet){const p=PLAYERS[i];state.sel={i,stat:state.stat,k};$('lp').value=p.name;drawLs(LGK);$('ls').value=state.stat;$('ln').value=k;grid();lookup();if(!quiet){if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}}
@@ -442,19 +460,23 @@ $('msort').addEventListener('change',e=>{const v=e.target.value;state.sort={k:is
 
 const drawTabs=()=>{$('tabs').innerHTML=Object.entries(STATS).map(([k,v])=>`<button class="tab" role="tab" data-k="${k}" aria-selected="${k===state.stat}">${v.label}${!PRO&&k!=='pts'?'<span class="lk">PRO</span>':''}</button>`).join('')};
 drawTabs();
-const drawLs=(lg=LGK)=>{$('ls').dataset.lg=lg;$('ls').innerHTML=Object.entries(LG[lg].stats).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')};drawLs();
+const drawLs=(lg=LGK)=>{$('ls').dataset.lg=lg;$('ls').innerHTML='<option value="">Pick a stat</option>'+Object.entries(LG[lg].stats).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')};drawLs();
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;state.stat=b.dataset.k;if(state.sort.k!=='name'&&state.sort.k!=='gp')state.sort={k:'avg'};document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t===b));regrid()});
 $('q').addEventListener('input',e=>{state.q=e.target.value;regrid()});
 $('team').addEventListener('change',e=>{state.team=e.target.value;regrid()});
 $('mingp').addEventListener('change',e=>{state.min=+e.target.value||1;regrid()});
 $('win').addEventListener('change',e=>{state.win=e.target.value;regrid();lookup();parlay()});
 $('loc').addEventListener('change',e=>{state.loc=e.target.value;regrid();lookup();parlay()});
+$('wk').addEventListener('change',e=>{state.wk=e.target.value;regrid();lookup();parlay()});
+$('opp').addEventListener('change',e=>{state.opp=e.target.value;regrid();lookup();parlay()});
 const sortBy=h=>{const v=h.dataset.sort;state.sort={k:isNaN(+v)?v:+v};regrid()};
-$('gridBox').addEventListener('click',e=>{const h=e.target.closest('th[data-sort]');if(h)return sortBy(h);const c=e.target.closest('td.c');if(c)select(+c.dataset.i,+c.dataset.k)});
-$('gridBox').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const h=e.target.closest('th[data-sort]'),c=e.target.closest('td.c');if(h){e.preventDefault();sortBy(h)}else if(c){e.preventDefault();select(+c.dataset.i,+c.dataset.k)}});
+$('gridBox').addEventListener('click',e=>{const h=e.target.closest('th[data-sort]');if(h)return sortBy(h);const n=e.target.closest('td.p[data-i]');if(n)return openPlayer(+n.dataset.i);const c=e.target.closest('td.c');if(c)select(+c.dataset.i,+c.dataset.k)});
+$('gridBox').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const n=e.target.closest('td.p[data-i]');if(n){e.preventDefault();return openPlayer(+n.dataset.i)}const h=e.target.closest('th[data-sort]'),c=e.target.closest('td.c');if(h){e.preventDefault();sortBy(h)}else if(c){e.preventDefault();select(+c.dataset.i,+c.dataset.k)}});
 $('moreBox').addEventListener('click',e=>{if(e.target.id==='more'){state.limit+=25;grid()}});
 $('fmtseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.fmt=b.dataset.f;$('fmtseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('oddsNote').textContent=state.fmt==='odds'?'Odds are fair American odds from the hit rate, with no sportsbook margin; — means 0% or 100%.':'';grid();lookup();parlay()});
 ['lp','ls','ln'].forEach(id=>$(id).addEventListener('input',()=>{state.sel=null;lookup()}));
+$('lout').addEventListener('click',e=>{const r=e.target.closest('.ovt tr[data-st]');if(r)pickStat(r.dataset.st)});
+$('lout').addEventListener('keydown',e=>{const r=e.target.closest('.ovt tr[data-st]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickStat(r.dataset.st)}});
 $('lf').addEventListener('submit',e=>{e.preventDefault();lookup()});
 
 // ---- Parlay simulator ----
@@ -515,6 +537,11 @@ function ingest(d){
   $('src').textContent=PLAYERS.length?`${L.seasonSrc(SEASON)} · ${PLAYERS.length} players · games through ${fmtD(THROUGH.slice(5))} · ${L.name} stats`:`${L.name} data isn't available yet.`;
   $('mingp').innerHTML='<option value="1">Min games: Any</option>'+Array.from({length:Math.max(0,MAXGP-1)},(_,k)=>k+2).map(n=>`<option value="${n}"${n===state.min?' selected':''}>Min games: ${n}+</option>`).join('');
   if(state.min>MAXGP)state.min=1;
+  const nfl=LGK==='nfl';$('wk').hidden=!nfl;$('opp').hidden=!nfl;
+  if(nfl){const wks=[...new Set(PLAYERS.flatMap(p=>p.games.map(x=>String(x.wk))))].sort((a,b)=>a-b),ops=[...new Set(PLAYERS.flatMap(p=>p.games.map(x=>x.opp)))].sort();
+    if(!wks.includes(state.wk))state.wk='all';if(!ops.includes(state.opp))state.opp='all';
+    $('wk').innerHTML='<option value="all">Week</option>'+wks.map(w=>`<option value="${w}"${w===state.wk?' selected':''}>Week ${w}</option>`).join('');
+    $('opp').innerHTML='<option value="all">Opponent</option>'+ops.map(o=>`<option value="${esc(o)}"${o===state.opp?' selected':''}>vs ${esc(o)}</option>`).join('')}
   $('team').innerHTML='<option value="all">All teams</option>'+[...new Set(PLAYERS.map(p=>p.team))].sort().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');}
 function applyMode(){
   $('booting').hidden=true;$('freebar').hidden=true;$('lockover').hidden=true;$('shared').classList.remove('locked');
@@ -541,7 +568,7 @@ async function loadData(){
 function setLeague(k){
   if(!LG[k]||k===LGK)return;
   LGK=k;L=LG[k];STATS=L.stats;lsSet('sg_lg',k);
-  state.stat=L.def;state.team='all';state.min=1;state.q='';state.sel=null;$('q').value='';
+  state.stat=L.def;state.team='all';state.min=1;state.q='';state.sel=null;state.wk='all';state.opp='all';$('q').value='';
   $('gridBox').innerHTML=`<div class="empty">Loading ${L.name} players…</div>`;$('moreBox').innerHTML='';
   loadData()}
 let TLG='nba';
