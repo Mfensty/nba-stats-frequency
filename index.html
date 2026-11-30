@@ -544,7 +544,8 @@ function drawOpp(){
   const T=state.team,cnt={};
   if(T!=='all'){const seen={};PLAYERS.forEach(p=>{if(p.team!==T)return;p.games.forEach(x=>{const k=x.date+'|'+x.opp;seen[k]=(seen[k]||0)+1})});
     Object.entries(seen).forEach(([k,n])=>{if(n>=2||PLAYERS.filter(p=>p.team===T).length<2){const o=k.split('|')[1];cnt[o]=(cnt[o]||0)+1}})}
-  $('opp').innerHTML='<option value="all">Opponent</option>'+OPPS.filter(o=>o!==T).map(o=>`<option value="${esc(o)}"${o===state.opp?' selected':''}>vs ${esc(o)}${T!=='all'?` (${cnt[o]||0})`:''}</option>`).join('')}
+  const list=OPPS.filter(o=>o!==T&&(T==='all'||cnt[o]));if(!list.includes(state.opp))state.opp='all';
+  $('opp').innerHTML='<option value="all">Opponent</option>'+OPPS.filter(o=>o!==T&&(T==='all'||cnt[o])).map(o=>`<option value="${esc(o)}"${o===state.opp?' selected':''}>vs ${esc(o)}${T!=='all'?` (${cnt[o]||0})`:''}</option>`).join('')}
 $('team').addEventListener('change',e=>{state.team=e.target.value;drawOpp();regrid()});
 $('mingp').addEventListener('change',e=>{state.min=+e.target.value||1;regrid()});
 $('win').addEventListener('change',e=>{state.win=e.target.value;regrid();lookup();parlay()});
