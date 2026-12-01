@@ -17,6 +17,7 @@ Run by hand:            python update_site.py
 Only one league:        python update_site.py --league nfl
 Build without upload:   python update_site.py --no-push   (saves the files here to look at)
 Test the projections:   python update_site.py --league nba --no-push --backtest
+Tune the projections:   python update_site.py --league nba --tune   (a few minutes; saves forecast_params.json)
 """
 
 import argparse
@@ -218,9 +219,11 @@ def nba_history(season: int, key: str, count: int = 2) -> list:
     return out
 
 
-def add_nba_projections(data: dict, season: int, key: str, backtest: bool = False) -> None:
+def add_nba_projections(data: dict, season: int, key: str, backtest: bool = False, tune: bool = False) -> None:
     hist = nba_history(season, key)
-    if backtest:
+    if tune:
+        forecast.tune(data, hist, log=log)
+    elif backtest:
         forecast.backtest(data, hist, log=log)
     sched = nba_schedule(key)
     data["proj"] = forecast.build_projections(data, sched, hist)
@@ -308,7 +311,7 @@ def upload(bucket: str, name: str, payload: dict) -> None:
         raise RuntimeError(f"Supabase upload of {name} failed ({r.status_code}): {r.text[:200]}")
 
 
-def run_league(lg: str, key: str, push: bool, season=None, backtest: bool = False) -> None:
+def run_league(lg: str, key: str, push: bool, season=None, backtest: bool = False, tune: bool = False) -> None:
     cfg = LEAGUES[lg]
     season = season or cfg["season"](date.today())
     log(f"{lg.upper()} {season}: downloading from BALLDONTLIE")
@@ -319,7 +322,7 @@ def run_league(lg: str, key: str, push: bool, season=None, backtest: bool = Fals
         return
     if lg == "nba":
         try:
-            add_nba_projections(data, season, key, backtest)
+            add_nba_projections(data, season, key, backtest, tune)
         except Exception as e:  # projections are extra: never block the nightly update
             log(f"NBA: projections skipped ({e})")
     teaser = cfg["teaser"](data)
@@ -340,6 +343,7 @@ def main() -> None:
     ap.add_argument("--season", type=int, help="override the season year (e.g. 2026)")
     ap.add_argument("--no-push", action="store_true", help="build and save here, don't upload")
     ap.add_argument("--backtest", action="store_true", help="also test the NBA projections against this season's games")
+    ap.add_argument("--tune", action="store_true", help="find the best projection settings and save them to forecast_params.json")
     a = ap.parse_args()
 
     failed = False
@@ -350,7 +354,7 @@ def main() -> None:
         sys.exit(1)
     for lg in (["nba", "nfl"] if a.league == "both" else [a.league]):
         try:
-            run_league(lg, key, not a.no_push, a.season, a.backtest)
+            run_league(lg, key, not a.no_push, a.season, a.backtest, a.tune)
         except Exception as e:  # one league failing shouldn't stop the other
             log(f"{lg.upper()} FAILED: {e}")
             failed = True
