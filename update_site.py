@@ -317,6 +317,7 @@ def run_league(lg: str, key: str, push: bool, season=None, backtest: bool = Fals
     log(f"{lg.upper()} {season}: downloading from BALLDONTLIE")
     data = cfg["build"](season, key)
     data["season"] = season
+    data["updated"] = datetime.now().astimezone().isoformat(timespec="minutes")
     if not data["players"]:
         log(f"{lg.upper()}: no games yet this season; kept the last uploaded file.")
         return
@@ -326,6 +327,7 @@ def run_league(lg: str, key: str, push: bool, season=None, backtest: bool = Fals
         except Exception as e:  # projections are extra: never block the nightly update
             log(f"NBA: projections skipped ({e})")
     teaser = cfg["teaser"](data)
+    teaser["updated"] = data["updated"]
     log(f"{lg.upper()}: {len(data['players'])} players, games through {data['through']}")
     if push:
         upload("data", cfg["file"], data)

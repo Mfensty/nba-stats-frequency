@@ -420,6 +420,7 @@ const dayName=d=>{if(LGK==='nfl')return'Week '+d;const [m,dd]=d.split('-').map(N
 const filt=(p,win=state.win,loc=state.loc,wk=state.wk,opp=state.opp)=>{let g=p.games;if(loc!=='all')g=g.filter(x=>x.loc===loc);if(p.lg===LGK){if(wk!=='all')g=g.filter(x=>dayOf(x,p.lg)===wk);if(opp!=='all')g=g.filter(x=>x.opp===opp)}if(win!=='all')g=g.slice(-Number(win));return g};
 const hitOf=(x,dir,k)=>dir==='under'?x<k:dir==='over'?x>k:x>=k;
 const rate=(g,stat,k,dir='ge')=>{const h=g.filter(x=>hitOf(x[stat],dir,k)).length,pu=dir==='ge'?0:g.filter(x=>x[stat]===k).length;return{h,n:g.length,pu,pct:g.length?h/g.length:0}};
+const updLab=u=>{if(!u)return'';const d=new Date(u);return isNaN(d)?'':' · Updated '+d.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})};
 const condLab=(dir,k)=>dir==='under'?'under '+k:dir==='over'?'over '+k:k+'+';
 const condShort=(dir,k)=>dir==='under'?'U '+k:dir==='over'?'O '+k:k+'+';
 const probOf=(mu,v,dir,k)=>dir==='under'?1-nbTail(mu,v,Math.ceil(k)):dir==='over'?nbTail(mu,v,Math.floor(k)+1):nbTail(mu,v,Math.ceil(k));
@@ -659,7 +660,7 @@ function ingest(d){
   THROUGH=d.through||'';SEASON=d.season||2026;
   PLAYERS=d._p;MAXGP=d.mx;
   $('winAll').textContent=L.seasonName(SEASON);
-  $('src').textContent=PLAYERS.length?`${L.seasonSrc(SEASON)} · ${PLAYERS.length} players · games through ${fmtD(THROUGH.slice(5))} · ${L.name} stats`:`${L.name} data isn't available yet.`;
+  $('src').textContent=PLAYERS.length?`${L.seasonSrc(SEASON)} · ${PLAYERS.length} players · games through ${fmtD(THROUGH.slice(5))} · ${L.name} stats${updLab(d.updated)}`:`${L.name} data isn't available yet.`;
   $('mingp').innerHTML='<option value="1">Min games: Any</option>'+Array.from({length:Math.max(0,MAXGP-1)},(_,k)=>k+2).map(n=>`<option value="${n}"${n===state.min?' selected':''}>Min games: ${n}+</option>`).join('');
   if(state.min>MAXGP)state.min=1;
   {const nfl=LGK==='nfl',yk=d=>(+d.slice(0,2)<8?'1':'0')+d;
@@ -705,7 +706,7 @@ async function loadTeaser(k=TLG){
     if(k!==TLG)return;const t=TEASE[k];$('tLabel').textContent=`${LG[k].name} ${t.label||'Points'}`;
     const head='<span class="th">Player</span>'+t.marks.map(m=>`<span class="th">${m}+</span>`).join('');
     $('tGrid').innerHTML=head+t.players.map(p=>`<span class="tn">${esc(p.name)}<small>${esc(p.team)} · ${p.gp} GP · ${Number(p.avg).toFixed(1)} avg</small></span>`+p.hits.map(h=>{const v=p.gp?h/p.gp:0;return`<span style="background:${heat(v)}">${pc(v)}<small>${h}/${p.gp}</small></span>`}).join('')).join('');
-    $('tThrough').textContent=`Top 2 ${LG[k].who} · through `+fmtD(String(t.through).slice(5));
+    $('tThrough').textContent=`Top 2 ${LG[k].who} · through `+fmtD(String(t.through).slice(5))+updLab(t.updated);
     $('tMore').textContent=`${Math.max(0,t.total-t.players.length)} more players are locked`;
   }catch(e){if(k!==TLG)return;$('tThrough').textContent='';$('tMore').textContent='Every player is locked';$('tGrid').innerHTML=`<div class="note" style="padding:20px;grid-column:1/-1">${k==='nfl'?'NFL preview coming after the next nightly update.':'Preview unavailable right now.'}</div>`}}
 $('tseg').addEventListener('click',e=>{const b=e.target.closest('button[data-lg]');if(b)loadTeaser(b.dataset.lg)});
