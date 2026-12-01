@@ -16,6 +16,7 @@ Needs two private files in this folder (never upload them anywhere;
 Run by hand:            python update_site.py
 Only one league:        python update_site.py --league nfl
 Build without upload:   python update_site.py --no-push   (saves the files here to look at)
+Test the projections:   python update_site.py --league nba --no-push --backtest
 """
 
 import argparse
@@ -26,6 +27,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import requests
+
+import forecast
 
 SUPABASE_URL = "https://vpelzbapdrwiovkumyyd.supabase.co"
 API = "https://api.balldontlie.io"
@@ -181,6 +184,50 @@ def build_nba(season: int, key: str) -> dict:
     return pack(players)
 
 
+def nba_schedule(key: str) -> dict:
+    """team -> (MM-DD, opponent, 'H'/'A') for each team's next game in the coming week."""
+    today = date.today()
+    rows = fetch_all("/nba/v1/games", [("start_date", today.isoformat()),
+                                       ("end_date", (today + timedelta(days=7)).isoformat()),
+                                       ("per_page", 100)], key)
+    nxt = {}
+    for g in sorted(rows, key=lambda g: str(g.get("date") or "")):
+        if str(g.get("status") or "").lower().startswith("final") or g.get("postseason"):
+            continue
+        day = local_day(g.get("date"))
+        if day < today.isoformat():
+            continue
+        h = (g.get("home_team") or {}).get("abbreviation")
+        v = (g.get("visitor_team") or {}).get("abbreviation")
+        if not h or not v:
+            continue
+        nxt.setdefault(h, (day[5:10], v, "H"))
+        nxt.setdefault(v, (day[5:10], h, "A"))
+    return nxt
+
+
+def nba_history(season: int, key: str, count: int = 2) -> list:
+    """Past seasons for head-to-head history. Downloaded once, then kept in this folder."""
+    out = []
+    for yr in range(season - count, season):
+        f = HERE / f"history_nba_{yr}.json"
+        if not f.exists():
+            log(f"  one-time download of the {yr}-{str(yr + 1)[2:]} NBA season (for head-to-head history)")
+            f.write_text(json.dumps(build_nba(yr, key), ensure_ascii=False), encoding="utf-8")
+        out.append(json.loads(f.read_text(encoding="utf-8")))
+    return out
+
+
+def add_nba_projections(data: dict, season: int, key: str, backtest: bool = False) -> None:
+    hist = nba_history(season, key)
+    if backtest:
+        forecast.backtest(data, hist, log=log)
+    sched = nba_schedule(key)
+    data["proj"] = forecast.build_projections(data, sched, hist)
+    log(f"NBA: projections for {sum(1 for p in data['proj'] if p)} players' next games "
+        f"({len(sched)} teams on the schedule this week)")
+
+
 # ---------- NFL ----------
 # game record: [MM-DD, opp, H/A, week, pass yds, pass td, completions,
 #               rush yds, rush att, receptions, rec yds, rush td, rec td]
@@ -261,7 +308,7 @@ def upload(bucket: str, name: str, payload: dict) -> None:
         raise RuntimeError(f"Supabase upload of {name} failed ({r.status_code}): {r.text[:200]}")
 
 
-def run_league(lg: str, key: str, push: bool, season=None) -> None:
+def run_league(lg: str, key: str, push: bool, season=None, backtest: bool = False) -> None:
     cfg = LEAGUES[lg]
     season = season or cfg["season"](date.today())
     log(f"{lg.upper()} {season}: downloading from BALLDONTLIE")
@@ -270,6 +317,11 @@ def run_league(lg: str, key: str, push: bool, season=None) -> None:
     if not data["players"]:
         log(f"{lg.upper()}: no games yet this season; kept the last uploaded file.")
         return
+    if lg == "nba":
+        try:
+            add_nba_projections(data, season, key, backtest)
+        except Exception as e:  # projections are extra: never block the nightly update
+            log(f"NBA: projections skipped ({e})")
     teaser = cfg["teaser"](data)
     log(f"{lg.upper()}: {len(data['players'])} players, games through {data['through']}")
     if push:
@@ -287,6 +339,7 @@ def main() -> None:
     ap.add_argument("--league", choices=["nba", "nfl", "both"], default="both")
     ap.add_argument("--season", type=int, help="override the season year (e.g. 2026)")
     ap.add_argument("--no-push", action="store_true", help="build and save here, don't upload")
+    ap.add_argument("--backtest", action="store_true", help="also test the NBA projections against this season's games")
     a = ap.parse_args()
 
     failed = False
@@ -297,7 +350,7 @@ def main() -> None:
         sys.exit(1)
     for lg in (["nba", "nfl"] if a.league == "both" else [a.league]):
         try:
-            run_league(lg, key, not a.no_push, a.season)
+            run_league(lg, key, not a.no_push, a.season, a.backtest)
         except Exception as e:  # one league failing shouldn't stop the other
             log(f"{lg.upper()} FAILED: {e}")
             failed = True

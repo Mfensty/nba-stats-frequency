@@ -203,7 +203,9 @@ footer a{color:inherit}
 .card{background:var(--panel);border:1px solid var(--rule);border-top:4px solid var(--ink);padding:20px}
 .form>:first-child{grid-column:1/-1}.form{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1.2fr);gap:10px;margin:14px 0 18px}
 @media(max-width:520px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form>:first-child,.form>:nth-child(4){grid-column:1/-1}}
-.vsh{margin:22px 0 4px;font-size:18px}.vst td:first-child{text-align:left}.vst td{font-variant-numeric:tabular-nums}.vst tr.avg td{font-weight:700;border-top:2px solid var(--ink)}.ovt th.vs,.ovt td.vs{color:var(--acc);font-weight:700}
+.vsh{margin:22px 0 4px;font-size:18px}.vst td:first-child{text-align:left}.vst td{font-variant-numeric:tabular-nums}.vst tr.avg td{font-weight:700;border-top:2px solid var(--ink)}.ovt th.vs,.ovt td.vs{color:var(--acc);font-weight:700}.ovt th.pj,.ovt td.pj{color:var(--hit);font-weight:700}
+.projbox{border:1px solid var(--rule);border-radius:16px;padding:16px 18px;margin:18px 0;background:color-mix(in srgb,var(--hit) 6%,var(--panel))}
+.projbox .big .num{font-size:48px}.fan{display:block;width:100%;height:auto;margin:8px 0 4px}.fan .fx{font:14px Barlow,sans-serif;fill:var(--mute)}.fanleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-bottom:8px}.fanleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.projbox .big .of{font-size:16px}.pchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin-top:8px}.pchips>div{border-radius:10px;padding:6px 8px;text-align:center}.pchips .sl{display:block;font-size:12px;color:var(--mute)}.pchips b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:20px}.pchips>div.on{outline:2px solid var(--ink)}
 label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 .big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 .big .num{font-size:clamp(56px,9vw,84px);line-height:1;font-weight:700;color:var(--accInk)}
@@ -462,15 +464,50 @@ function grid(){
   return rows}
 
 
+function nbPmf(mu,v,upto,fn){if(mu<=0){fn(0,1);return}if(v<=mu*1.0001){let p=Math.exp(-mu);fn(0,p);for(let x=1;x<=upto;x++){p*=mu/x;if(fn(x,p)===false)return}}else{const r=mu*mu/(v-mu),q=r/(r+mu);let p=Math.pow(q,r);fn(0,p);for(let x=1;x<=upto;x++){p*=(x-1+r)/x*(1-q);if(fn(x,p)===false)return}}}
+function nbTail(mu,v,k){if(k<=0)return 1;let c=0;nbPmf(mu,v,k-1,(x,p)=>{c+=p});return Math.max(0,Math.min(1,1-c))}
+function nbQuant(mu,v,q){let c=0,at=0;nbPmf(mu,v,2000,(x,p)=>{c+=p;at=x;if(c>=q)return false});return at}
+function projDay(md){const [m,d]=md.split('-').map(Number),y0=(DATA.nba&&DATA.nba.season)||SEASON,y=m>=8?y0:y0+1;return DOW[new Date(y,m-1,d).getDay()]+' '+fmtD(md)}
+function projHead(pj){return`${projDay(pj[0])} ${pj[2]==='H'?'vs':'@'} ${esc(pj[1])}`}
+function fanChart(p,stat,k,mu,v){
+  const xs=p.games.map(x=>x[stat]),n=xs.length;if(!n)return'';
+  const sm=matchMedia('(max-width:600px)').matches,W=sm?380:640,H=sm?300:270,L=sm?40:48,Rr=sm?46:60,T=16,B=36,pw=W-L-Rr,ph=H-T-B;
+  const Q=q=>nbQuant(mu,v,q),BD=[[.05,.95,'#f1c40f',.22,'90%'],[.10,.90,'#e67e22',.28,'80%'],[.25,.75,'#c0392b',.38,'50%']].map(([a,b,c,o,l])=>({lo:Q(a),hi:Q(b),c,o,l})),med=Q(.5);
+  const top=Math.max(...xs,BD[0].hi,k)*1.08||1,step=[1,2,5,10,20,25,50,100,200].find(s=>top/s<=5)||Math.ceil(top/5);
+  const X=i=>L+(n>1?i*(pw*.8)/(n-1):0),XP=L+pw,Y=y=>T+ph-Math.max(0,y)/top*ph,lx=X(n-1),ly=Y(xs[n-1]);
+  const band=b=>`<polygon points="${lx},${ly} ${XP},${Y(b.hi)} ${XP},${Y(b.lo)}" fill="${b.c}" fill-opacity="${b.o}"/><line x1="${lx}" y1="${ly}" x2="${XP}" y2="${Y(b.hi)}" stroke="${b.c}" stroke-width="2"/><line x1="${lx}" y1="${ly}" x2="${XP}" y2="${Y(b.lo)}" stroke="${b.c}" stroke-width="2"/>`;
+  const ticks=[];for(let t=0;t<=top;t+=step)ticks.push(t);
+  const xl=p.lg==='nfl'?'Weeks':'Games',lab=LG[p.lg].stats[stat].label;
+  
+  return`<svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(lab)} by game with projected range for the next game">
+  ${ticks.map(t=>`<line x1="${L}" x2="${XP}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)" stroke-width="1"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end" class="fx">${t}</text>`).join('')}
+  ${BD.map(band).join('')}
+  <line x1="${L}" x2="${XP}" y1="${Y(k)}" y2="${Y(k)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 5" opacity=".7"/><text x="${L+4}" y="${Y(k)-5}" class="fx" style="fill:var(--ink)">${k}+</text>
+  <polyline points="${xs.map((y,i)=>X(i)+','+Y(y)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>
+  ${xs.map((y,i)=>`<circle cx="${X(i)}" cy="${Y(y)}" r="3.2" fill="${y>=k?'var(--hit)':'var(--mute)'}"><title>${esc(p.lg==='nfl'?'Week '+p.games[i].wk:fmtD(p.games[i].date))} ${p.games[i].loc==='H'?'vs':'@'} ${esc(p.games[i].opp)}: ${y}</title></circle>`).join('')}
+  <line x1="${lx}" y1="${ly}" x2="${XP}" y2="${Y(med)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 4"/><circle cx="${XP}" cy="${Y(med)}" r="5" fill="var(--ink)"/>
+  <text x="${XP+8}" y="${Y(med)+4}" class="fx" style="fill:var(--ink);font-weight:700">${med}</text>
+  <line x1="${L}" x2="${XP}" y1="${T+ph}" y2="${T+ph}" stroke="var(--mute)" stroke-width="1.5"/>
+  <text x="${X(0)}" y="${H-12}" class="fx" text-anchor="middle">1</text><text x="${lx}" y="${H-12}" class="fx" text-anchor="middle">${n}</text><text x="${XP}" y="${H-12}" class="fx" text-anchor="middle" style="font-weight:700">Next</text>
+  <text x="${(L+lx)/2}" y="${H-12}" class="fx" text-anchor="middle">${xl}</text>
+  <text x="14" y="${T+ph/2}" class="fx" text-anchor="middle" transform="rotate(-90 14 ${T+ph/2})">${esc(lab)}</text></svg>
+  <div class="fanleg">${BD.slice().reverse().map(b=>`<span><i style="background:${b.c}"></i>${b.l} of games: ${b.lo}–${b.hi}</span>`).join('')}<span><i style="background:var(--ink);border-radius:50%"></i>Median: ${med}</span></div>`}
+function projBox(p,stat,k){const pj=p.proj;if(!pj||!pj[4]||!pj[4][stat])return'';const [mu,v]=pj[4][stat],S=LG[p.lg].stats[stat],lab=labOf(stat,p.lg);
+  const pk=nbTail(mu,v,k),lo=nbQuant(mu,v,.25),hi=nbQuant(mu,v,.75);
+  return`<div class="projbox"><h3 class="sph" style="margin-top:0">Projection · next game ${projHead(pj)}</h3>
+  <div class="big"><span class="num" style="color:${heatInk(pk)}">${pc(pk)}</span><span class="of">estimated chance of ${k}+ ${lab}. Projected average ${mu.toFixed(1)}, middle 50% range ${lo}–${hi}</span></div>
+  ${fanChart(p,stat,k,mu,v)}
+  <div class="pchips">${S.th.map(t=>{const q=nbTail(mu,v,t);return`<div style="background:${heat(q)}"${t===k?' class="on"':''}><span class="sl">${t}+</span><b>${pc(q)}</b></div>`}).join('')}</div>
+  <p class="note" style="margin:10px 0 0">Statistical estimate from his recent form, ${esc(pj[1])}'s defense, home/away and ${pj[3]?pj[3]+' past game'+(pj[3]>1?'s':'')+' vs '+esc(pj[1]):'no past games vs '+esc(pj[1])}. It doesn't know about injuries or lineup changes, and it's not a prediction or advice.</p></div>`}
 function overview(p,stat){
   const S=Object.entries(LG[p.lg].stats).filter(([k,v])=>!v.pos||!p.pos||v.pos.includes(p.pos));
-  const o=$('lopp').value,vg=o==='all'?null:p.games.filter(x=>x.opp===o);
+  const o=$('lopp').value,vg=o==='all'?null:p.games.filter(x=>x.opp===o),pj=p.proj&&p.proj[4]?p.proj:null;
   const cols=[['Season',filt(p,'all','all','all','all')],['Last 10',filt(p,'10','all','all','all')],['Last 5',filt(p,'5','all','all','all')],['Home',filt(p,'all','H','all','all')],['Away',filt(p,'all','A','all','all')]].concat(vg?[['vs '+o,vg]]:[]);
   const av=(g,k)=>g.length?mean(g.map(x=>x[k])).toFixed(1):'–';
   const vsTable=vg?`<h3 class="vsh">Games vs ${esc(o)} <span class="note">(${vg.length})</span></h3><div class="scroll"><table class="vst"><thead><tr><th>Game</th>${S.map(([k,v])=>`<th>${esc(v.label)}</th>`).join('')}</tr></thead><tbody>${vg.slice().reverse().map(x=>`<tr><td>${esc(p.lg==='nfl'?'Wk '+x.wk:fmtD(x.date))} ${x.loc==='H'?'vs':'@'} ${esc(x.opp)}</td>${S.map(([k])=>`<td>${x[k]}</td>`).join('')}</tr>`).join('')}${vg.length>1?`<tr class="avg"><td>Average</td>${S.map(([k])=>`<td>${av(vg,k)}</td>`).join('')}</tr>`:''}</tbody></table></div>`:'';
   return`<p class="ovh"><b>${esc(p.name)}</b><span class="note">${LG[p.lg].name} · ${esc(p.team)}${p.pos?' · '+esc(p.pos):''} · ${p.games.length} games played</span>${isSmall(p)?SMALL:''}</p>
   <p class="note" style="margin:0">${stat?'Enter a number to see how often he reaches it.':'Averages by stat. Tap a stat to see his hit rates, or pick a stat and a number above.'}</p>
-  <div class="scroll"><table class="ovt"><thead><tr><th>Stat</th>${cols.map(c=>`<th${c[0].startsWith('vs ')?' class="vs"':''}>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${S.map(([k,v])=>`<tr data-st="${k}" tabindex="0"${k===stat?' class="on"':''}><td>${esc(v.label)}</td>${cols.map(([n,g])=>`<td${n.startsWith('vs ')?' class="vs"':''}>${av(g,k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${vsTable}`}
+  ${pj?`<p class="note" style="margin:6px 0 0">Next game: <b>${projHead(pj)}</b>. The <b>Projected</b> column is a statistical estimate for that game (recent form, opponent defense, home/away, past games vs ${esc(pj[1])}). Not a prediction or advice.</p>`:''}<div class="scroll"><table class="ovt"><thead><tr><th>Stat</th>${cols.map(c=>`<th${c[0].startsWith('vs ')?' class="vs"':''}>${esc(c[0])}</th>`).join('')}${pj?'<th class="pj">Projected</th>':''}</tr></thead><tbody>${S.map(([k,v])=>`<tr data-st="${k}" tabindex="0"${k===stat?' class="on"':''}><td>${esc(v.label)}</td>${cols.map(([n,g])=>`<td${n.startsWith('vs ')?' class="vs"':''}>${av(g,k)}</td>`).join('')}${pj?`<td class="pj">${pj[4][k]?pj[4][k][0].toFixed(1):'–'}</td>`:''}</tr>`).join('')}</tbody></table></div>${vsTable}`}
 function openPlayer(i){const p=PLAYERS[i];state.sel=null;$('lopp').dataset.pk='';$('lopp').dataset.want=state.opp;$('lp').value=p.name;drawLs(p.lg||LGK);$('ln').value='';grid();lookup();if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}
 function pickStat(st){$('ls').value=st;if($('ln').value==='')$('ln').value=defK(LG[$('ls').dataset.lg].stats[st].th);state.sel=null;lookup()}
 function lookup(){
@@ -487,6 +524,7 @@ function lookup(){
   $('lout').innerHTML=`<div class="big"><span class="num" style="color:${heatInk(r.pct)}">${show(r.pct)}</span><span class="of">${esc(p.name)} had ${k}+ ${lab} in ${r.h} of ${r.n} games${lo_!=='all'?' vs '+esc(lo_):''}</span></div>
   <p class="ci">${state.fmt==='odds'?`That's a ${pc(r.pct)} hit rate. `:`Fair odds: ${odds(r.pct)}. `}95% likely range: ${show(lo)} to ${show(hi)}</p>${tag(p,g)?`<p style="margin:-6px 0 14px">${tag(p,g)} <span class="note">${p.games.length} games played this season${insuf(g)?`, only ${r.n} of ${state.win} in this view`:''}</span></p>`:''}
   <div class="kpis k2"><div><b>${vals.length?mean(vals).toFixed(1):'–'}</b><span>Average</span></div><div><b>${median(vals)??'–'}</b><span>Median</span></div></div>
+  ${projBox(p,stat,k)}
   <h3 class="sph">Splits</h3>
   <div class="splits">${[['Season',filt(p,'all','all','all','all')],['Last 10',filt(p,'10','all','all','all')],['Last 5',filt(p,'5','all','all','all')],['Home',filt(p,'all','H','all','all')],['Away',filt(p,'all','A','all','all')]].map(([n,gg])=>{const q=rate(gg,stat,k);return`<div style="background:${gg.length?heat(q.pct):'var(--panel)'}"><span class="sl">${n}</span><b>${gg.length?show(q.pct):'–'}</b><span class="fr">${q.h}/${q.n}</span></div>`}).join('')}</div>
   <div class="strip">${g.map(x=>`<div class="gw" title="${esc(fmtD(x.date))} ${x.loc==='H'?'vs':'@'} ${esc(x.opp)}: ${x[stat]} ${lab}, ${esc(LG[p.lg].tip(x))}"><div class="g${x[stat]>=k?' h':''}">${x[stat]}</div><span class="o${x.loc==='A'?' a':''}">${x.loc==='A'?'@':''}${esc(x.opp)}</span></div>`).join('')}</div>
@@ -644,7 +682,7 @@ async function loadData(){
     const got=await Promise.all(need.map(async k=>{try{const r=await sb.storage.from('data').download(LG[k].file);if(r.error)throw r.error;return JSON.parse(await r.data.text())}catch(e){return null}}));
     for(let j=0;j<need.length;j++){const k=need[j];let d=got[j];
       if(!d){if(k==='nba'){PRO=false;renderAcct();MODE='free';applyMode();return}d={players:[]}}
-      d._p=(d.players||[]).map(([name,team,gs,pos])=>({lg:k,name,team,pos:pos||'',key:norm(name),games:gs.map(LG[k].parse)}));
+      d._p=(d.players||[]).map(([name,team,gs,pos],j)=>({lg:k,name,team,pos:pos||'',key:norm(name),games:gs.map(LG[k].parse),proj:(d.proj&&d.proj[j])||null}));
       d.mx=Math.max(1,...d._p.map(p=>p.games.length));d._p.forEach(p=>p.mx=d.mx);DATA[k]=d}
     ALLP=Object.keys(LG).flatMap(k=>DATA[k]?DATA[k]._p:[]);
     $('plist').innerHTML=ALLP.map(p=>`<option value="${esc(p.name)}" label="${LG[p.lg].name} · ${esc(p.team)}">`).join('')}
