@@ -16,8 +16,8 @@ Needs two private files in this folder (never upload them anywhere;
 Run by hand:            python update_site.py
 Only one league:        python update_site.py --league nfl
 Build without upload:   python update_site.py --no-push   (saves the files here to look at)
-Test the projections:   python update_site.py --league nba --no-push --backtest
-Tune the projections:   python update_site.py --league nba --tune   (a few minutes; saves forecast_params.json)
+Test the projections:   python update_site.py --league nba --no-push --backtest   (or --league nfl)
+Tune the projections:   python update_site.py --league nfl --tune   (saves forecast_params_nfl.json; nba -> forecast_params.json)
 """
 
 import argparse
@@ -207,28 +207,51 @@ def nba_schedule(key: str) -> dict:
     return nxt
 
 
-def nba_history(season: int, key: str, count: int = 2) -> list:
-    """Past seasons for head-to-head history. Downloaded once, then kept in this folder."""
+def nfl_schedule(key: str, season: int) -> dict:
+    """team -> (MM-DD, opponent, 'H'/'A', week) for each team's next regular-season game."""
+    today = date.today().isoformat()
+    rows = fetch_all("/nfl/v1/games", [("seasons[]", season), ("per_page", 100)], key)
+    nxt = {}
+    for g in sorted(rows, key=lambda g: str(g.get("date") or "")):
+        if str(g.get("status") or "").lower().startswith("final") or g.get("postseason"):
+            continue
+        day = local_day(g.get("date"))
+        if day < today:
+            continue
+        h = (g.get("home_team") or {}).get("abbreviation")
+        v = (g.get("visitor_team") or {}).get("abbreviation")
+        if not h or not v:
+            continue
+        wk = n(g.get("week"))
+        nxt.setdefault(h, (day[5:10], v, "H", wk))
+        nxt.setdefault(v, (day[5:10], h, "A", wk))
+    return nxt
+
+
+def league_history(lg: str, season: int, key: str, count: int = 2) -> list:
+    """Past seasons for last-season averages and head-to-head history. Downloaded once, then kept here."""
     out = []
     for yr in range(season - count, season):
-        f = HERE / f"history_nba_{yr}.json"
+        f = HERE / f"history_{lg}_{yr}.json"
         if not f.exists():
-            log(f"  one-time download of the {yr}-{str(yr + 1)[2:]} NBA season (for head-to-head history)")
-            f.write_text(json.dumps(build_nba(yr, key), ensure_ascii=False), encoding="utf-8")
+            label = f"{yr}-{str(yr + 1)[2:]} NBA" if lg == "nba" else f"{yr} NFL"
+            log(f"  one-time download of the {label} season (for projections)")
+            built = build_nba(yr, key) if lg == "nba" else build_nfl(yr, key)
+            f.write_text(json.dumps(built, ensure_ascii=False), encoding="utf-8")
         out.append(json.loads(f.read_text(encoding="utf-8")))
     return out
 
 
-def add_nba_projections(data: dict, season: int, key: str, backtest: bool = False, tune: bool = False) -> None:
-    hist = nba_history(season, key)
+def add_projections(lg: str, data: dict, season: int, key: str, backtest: bool = False, tune: bool = False) -> None:
+    hist = league_history(lg, season, key)
     if tune:
-        forecast.tune(data, hist, log=log)
+        forecast.tune(data, hist, log=log, lg=lg)
     elif backtest:
-        forecast.backtest(data, hist, log=log)
-    sched = nba_schedule(key)
-    data["proj"] = forecast.build_projections(data, sched, hist)
-    log(f"NBA: projections for {sum(1 for p in data['proj'] if p)} players' next games "
-        f"({len(sched)} teams on the schedule this week)")
+        forecast.backtest(data, hist, log=log, lg=lg)
+    sched = nba_schedule(key) if lg == "nba" else nfl_schedule(key, season)
+    data["proj"] = forecast.build_projections(data, sched, hist, lg=lg)
+    log(f"{lg.upper()}: projections for {sum(1 for p in data['proj'] if p)} players' next games "
+        f"({len(sched)} teams on the upcoming schedule)")
 
 
 # ---------- NFL ----------
@@ -321,11 +344,10 @@ def run_league(lg: str, key: str, push: bool, season=None, backtest: bool = Fals
     if not data["players"]:
         log(f"{lg.upper()}: no games yet this season; kept the last uploaded file.")
         return
-    if lg == "nba":
-        try:
-            add_nba_projections(data, season, key, backtest, tune)
-        except Exception as e:  # projections are extra: never block the nightly update
-            log(f"NBA: projections skipped ({e})")
+    try:
+        add_projections(lg, data, season, key, backtest, tune)
+    except Exception as e:  # projections are extra: never block the nightly update
+        log(f"{lg.upper()}: projections skipped ({e})")
     teaser = cfg["teaser"](data)
     teaser["updated"] = data["updated"]
     log(f"{lg.upper()}: {len(data['players'])} players, games through {data['through']}")
@@ -344,8 +366,8 @@ def main() -> None:
     ap.add_argument("--league", choices=["nba", "nfl", "both"], default="both")
     ap.add_argument("--season", type=int, help="override the season year (e.g. 2026)")
     ap.add_argument("--no-push", action="store_true", help="build and save here, don't upload")
-    ap.add_argument("--backtest", action="store_true", help="also test the NBA projections against this season's games")
-    ap.add_argument("--tune", action="store_true", help="find the best projection settings and save them to forecast_params.json")
+    ap.add_argument("--backtest", action="store_true", help="also test the projections against this season's games")
+    ap.add_argument("--tune", action="store_true", help="find the best projection settings (forecast_params.json for NBA, forecast_params_nfl.json for NFL)")
     a = ap.parse_args()
 
     failed = False

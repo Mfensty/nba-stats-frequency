@@ -7,5 +7,5 @@ teaser.json
 nfl-teaser.json
 supabase_service_key.txt
 balldontlie_key.txt
-history_nba_*.json
-forecast_params.json
+history_*.json
+forecast_params*.json
