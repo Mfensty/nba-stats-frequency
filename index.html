@@ -398,7 +398,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(
 const LG={
  nba:{name:'NBA',small:0.2,smallTxt:'20%',file:'data.json',teaser:'teaser.json',def:'ast',together:'shared the floor',who:'scorers',
   seasonName:y=>`${y}-${y+1} Season`,seasonSrc:y=>`${y}-${String(y+1).slice(2)} regular season`,
-  stats:{pts:{label:'Points',th:[8,10,12,15,20,25,30,35,40]},ast:{label:'Assists',th:[2,4,6,8,10,12]},reb:{label:'Rebounds',th:[2,4,6,8,10,12]},blk:{label:'Blocks',th:[1,2,3,4,5,6]},stl:{label:'Steals',th:[1,2,3,4,5,6]},tpm:{label:'3PM',th:[1,2,3,4,5,6]},pr:{label:'P+R',th:[15,20,25,30,35,40,45,50]},pa:{label:'P+A',th:[15,20,25,30,35,40,45,50]},pra:{label:'PRA',th:[20,25,30,35,40,45,50,55,60]}},
+  stats:{pts:{label:'Points',th:[8,10,12,15,20,25,30,35,40]},ast:{label:'Assists',th:[2,4,6,8,10,12]},reb:{label:'Rebounds',th:[2,4,6,8,10,12]},blk:{label:'Blocks',th:[1,2,3,4,5,6]},stl:{label:'Steals',th:[1,2,3,4,5,6]},tpm:{label:'3PM',th:[1,2,3,4,5,6]},pr:{label:'P+R',th:[10,15,20,25,30,35,40,45]},pa:{label:'P+A',th:[10,15,20,25,30,35,40,45]},pra:{label:'PRA',th:[20,25,30,35,40,45,50,55,60]}},
   parse:([date,opp,loc,min,pts,ast=0,reb=0,blk=0,stl=0,tpm=0])=>({date,opp,loc,min,pts,ast,reb,blk,stl,tpm,pr:pts+reb,pa:pts+ast,pra:pts+reb+ast}),
   tip:x=>`${x.min} min`},
  nfl:{name:'NFL',small:0.5,smallTxt:'half',file:'nfl.json',teaser:'nfl-teaser.json',def:'pyd',together:'played together',who:'receivers',
