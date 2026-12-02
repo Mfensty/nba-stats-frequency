@@ -80,7 +80,7 @@ td.c.sel{box-shadow:inset 0 0 0 3px var(--ink)}
 .pnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;text-decoration:none;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--rule)}
 .pnav a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .shared{margin-top:16px}
-.msort{display:none}
+.msort{display:none}.mgp{display:none}
 td.p .mstat{display:none;color:var(--mute);font-size:13px}
 td.p .sn{display:none}
 @media(max-width:600px){
@@ -89,21 +89,26 @@ td.p .sn{display:none}
  .tab{border:1px solid var(--rule);border-radius:999px;margin:0;font-size:17px;padding:6px 14px;min-height:40px}
  .tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
  .controls>*{flex:1 1 140px}
- .msort{display:block}
  #gridBox table{font-size:13px;table-layout:fixed;width:100%}
- #gridBox th:first-child{width:86px}
- #gridBox table.wide th:first-child{width:74px}
+ #gridBox th:first-child{width:78px}
+ #gridBox table.wide th:first-child{width:68px}
+ #gridBox th:nth-child(2),#gridBox td.gp:not(.av){display:none}
+ #gridBox th:nth-child(3){width:36px;font-size:12px;padding-left:1px;padding-right:1px}
+ #gridBox td.av{font-size:13px;padding-left:1px;padding-right:2px}
+ #gridBox td.p .mgp{display:inline}
+ #gridBox td.p small{white-space:nowrap}
  #gridBox td.p b .fn{display:none}
  #gridBox td.p b .sn{display:inline}
  #gridBox table.wide td.c .fr{font-family:"Barlow Condensed",Barlow,sans-serif}
- #gridBox table.wide td.c .pc{font-size:13px;letter-spacing:-0.02em}
- #gridBox table.wide td.c .fr{font-size:10px;letter-spacing:-0.03em}
+ #gridBox table.wide td.c .pc{font-size:12.5px;letter-spacing:-0.04em}
+ #gridBox table.wide td.c .fr{display:none}
+ #gridBox table.wide th{padding-left:1px;padding-right:1px}
  #gridBox table.wide th{font-size:12px}
  #gridBox td.c{overflow:hidden}
  #gridBox th,#gridBox td{padding:5px 3px}
  #gridBox th{font-size:14px}
- #gridBox th:nth-child(2),#gridBox th:nth-child(3),#gridBox td.gp{display:none}
- #gridBox td.p{max-width:86px;white-space:normal;padding-left:6px}
+ #gridBox td.p{max-width:78px;white-space:normal;padding-left:5px}
+ #gridBox td.p .mstat{display:none!important}
  #gridBox td.p b{font-size:13px;line-height:1.2;overflow-wrap:anywhere}
  #gridBox td.p small,#gridBox td.p .mstat{display:block;font-size:11px;line-height:1.3}
  #gridBox td.p .small,#gridBox td.p .insuf{font-size:10px;margin:2px 0 0;padding:0 4px}
@@ -463,7 +468,7 @@ function grid(){
   $('msort').innerHTML=[['avg','Sort: Average'],['gp','Sort: Games played'],['name','Sort: Name'],...th.map(t=>[t,'Sort: '+t+'+ hit rate'])].map(([v,l])=>`<option value="${v}"${String(k)===String(v)?' selected':''}>${l}</option>`).join('');
   const shown=rows.slice(0,state.limit),hd=(kk,t)=>`<th class="sortable${k===kk?' sorted':''}" data-sort="${kk}" tabindex="0" aria-sort="${k===kk?'descending':'none'}">${t}${k===kk?' ↓':''}</th>`;
   $('gridBox').innerHTML=`<table${th.length>6?' class="wide"':''}><thead><tr>${hd('name','Player')}${hd('gp','GP')}${hd('avg','Avg')}${th.map(t=>hd(t,t+'+')).join('')}</tr></thead><tbody>${shown.map(({p,i,g})=>{
-    return`<tr><td class="p" data-i="${i}" tabindex="0" title="Open ${esc(p.name)} in Individual Statistics"><b><span class="fn">${esc(p.name)}</span><span class="sn">${esc(p.name.replace(/^(\S)\S*\s+/,"$1. "))}</span>${tag(p,g)}</b><small>${esc(p.team)}</small><span class="mstat">${g.length} GP · ${mean(g.map(x=>x[st])).toFixed(1)} avg</span></td><td class="gp">${g.length}</td><td class="gp">${mean(g.map(x=>x[st])).toFixed(1)}</td>${th.map(t=>{const r=rate(g,st,t);
+    return`<tr><td class="p" data-i="${i}" tabindex="0" title="Open ${esc(p.name)} in Individual Statistics"><b><span class="fn">${esc(p.name)}</span><span class="sn">${esc(p.name.replace(/^(\S)\S*\s+/,"$1. "))}</span>${tag(p,g)}</b><small>${esc(p.team)}<span class="mgp"> · ${g.length} GP</span></small></td><td class="gp">${g.length}</td><td class="gp av">${mean(g.map(x=>x[st])).toFixed(1)}</td>${th.map(t=>{const r=rate(g,st,t);
       const sel=state.sel&&state.sel.i===i&&state.sel.stat===st&&state.sel.k===t;
       return`<td class="c${sel?' sel':''}" tabindex="0" data-i="${i}" data-k="${t}" data-t="${t}+" style="background:${heat(r.pct)}"><span class="pc"${state.fmt==='odds'&&(r.pct>=1||r.pct<=0)?' title="No fair odds at 0% or 100%"':''}>${show(r.pct)}</span><span class="fr">${r.h}/${r.n}</span></td>`}).join('')}</tr>`}).join('')}</tbody></table>`;
   $('moreBox').innerHTML=`<p class="note" style="text-align:center;margin:10px 0 0">Showing ${shown.length} of ${rows.length} players</p>${rows.length>state.limit?'<button class="btn2 more" id="more" type="button">Show 25 more</button>':''}`;
