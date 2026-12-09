@@ -130,7 +130,7 @@ select:disabled{opacity:.5}
 .tlink{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;min-width:0;text-align:left;min-height:40px}
 .tlink:hover .tn{text-decoration:underline}
 .tb{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;font:700 13px "Barlow Condensed",Barlow,sans-serif;letter-spacing:.02em;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.16)}
-.tn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn .at{color:var(--mute);font-weight:500}
+.tn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn .at{color:var(--mute);font-weight:500}.tn small{display:block;font-weight:500;color:var(--mute);font-size:12px}.trow .tn{white-space:normal;line-height:1.2}.tn small.va{display:inline;font-size:inherit;color:var(--mute)}
 .glead{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:2px 12px;align-items:center;border-top:1px solid var(--rule);padding-top:8px;margin-top:2px;font-size:14px}
 .finlink{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--acc);text-decoration:underline;cursor:pointer;min-height:28px}
 .boxhead{display:flex;flex-direction:column;gap:12px;margin:0 0 16px}.boxhead .btn2{align-self:flex-start}
@@ -680,9 +680,9 @@ function teamSched(S,lg,today){
   let w=0,l=0,t=0;reg.forEach(g=>{const me=g[2]===T?g[5]:g[6],op=g[2]===T?g[6]:g[5];me>op?w++:me<op?l++:t++});
   const last=fin.slice(-5).reverse(),next=mine.filter(g=>g[4]!=='F'&&gDay(g)>=today).slice(0,5);
   const row=g=>{const home=g[2]===T,op=home?g[3]:g[2],me=home?g[5]:g[6],ov=home?g[6]:g[5],res=g[4]==='F'?(me>ov?'W':me<ov?'L':'T'):'';
-    return`<div class="trow"><span class="d">${esc(dayTitle(gDay(g),{weekday:'short',month:'short',day:'numeric'}))}${lg==='nfl'&&g[7]?`<br>Week ${g[7]}`:''}</span><button type="button" class="tlink" data-t="${esc(op)}">${badge(lg,op)}<span class="tn"><small>${home?'vs':'@'}</small>${esc(S.teams[op]||op)}</span></button><span class="r ${res}">${res?`${res} ${me}–${ov}`:g[4]==='L'?'In progress':esc(gTime(g))}</span></div>`};
+    return`<div class="trow"><span class="d">${esc(dayTitle(gDay(g),{weekday:'short',month:'short',day:'numeric'}))}${lg==='nfl'&&g[7]?`<br>Week ${g[7]}`:''}</span><button type="button" class="tlink" data-t="${esc(op)}">${badge(lg,op)}<span class="tn"><small class="va">${home?'vs':'@'}</small> ${esc(S.teams[op]||op)}</span></button><span class="r ${res}">${res?`${res} ${me}–${ov}`:g[4]==='L'?'In progress':esc(gTime(g))}</span></div>`};
   $('shead').innerHTML='';
-  $('schedBox').innerHTML=`<div class="thead">${badge(lg,T)}<span class="tn">${esc(S.teams[T]||T)}<small>${w}-${l}${t?'-'+t:''} this season</small></span><span class="acts"><button type="button" class="btn2" data-act="grid">Open in Frequency Grid</button><button type="button" class="btn2" data-act="all">All games</button></span></div>
+  $('schedBox').innerHTML=`<div class="thead">${badge(lg,T)}<span class="tn">${esc(S.teams[T]||T)} <small>${w}-${l}${t?'-'+t:''} this season</small></span><span class="acts"><button type="button" class="btn2" data-act="grid">Open in Frequency Grid</button><button type="button" class="btn2" data-act="all">All games</button></span></div>
   <div class="tsplit"><div><h3>Last 5 games</h3>${last.length?last.map(row).join(''):'<p class="note">No games played yet.</p>'}</div><div><h3>Next 5 games</h3>${next.length?next.map(row).join(''):'<p class="note">No more games on the schedule.</p>'}</div></div>`}
 function gotoTeam(lg,ab){if(lg!==LGK)setLeague(lg);state.team=ab;$('team').value=ab;drawOpp();state.limit=25;if(location.hash!=='#grid')location.hash='grid';else view('grid');regrid();scrollTo(0,0)}
 $('schedBox').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const bk=e.target.closest('th[data-bk]'),pk=e.target.closest('td[data-pk]');if(bk||pk){e.preventDefault();e.target.click()}});
