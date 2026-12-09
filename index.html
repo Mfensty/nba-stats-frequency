@@ -131,9 +131,12 @@ select:disabled{opacity:.5}
 .tlink:hover .tn{text-decoration:underline}
 .tb{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;font:700 13px "Barlow Condensed",Barlow,sans-serif;letter-spacing:.02em;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.16)}
 .tn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn .at{color:var(--mute);font-weight:500}
-.glead{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:2px 10px;align-items:center;border-top:1px solid var(--rule);padding-top:8px;margin-top:2px;font-size:14px}
-.ldr{background:none;border:0;padding:3px 0;color:inherit;font:inherit;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:28px}.ldr.l{text-align:left}.ldr.r{text-align:right}.ldr:hover span{text-decoration:underline}.ldr b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:16px}.ldr.none{color:var(--mute);cursor:default}
-.ll{font:600 12px "Barlow Condensed",Barlow,sans-serif;letter-spacing:.08em;color:var(--mute);text-align:center}.trow .tn{white-space:normal;line-height:1.2}.tn small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.glead{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:2px 12px;align-items:center;border-top:1px solid var(--rule);padding-top:8px;margin-top:2px;font-size:14px}
+.glt{grid-column:1/-1;text-align:center;font:600 13px "Barlow Condensed",Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.glh{font:700 14px "Barlow Condensed",Barlow,sans-serif;letter-spacing:.06em}
+.ldr{background:none;border:0;padding:3px 0;color:inherit;font:inherit;cursor:pointer;min-width:0;white-space:nowrap;min-height:28px;text-align:left;display:flex;align-items:baseline;gap:6px}.ldr span{overflow:hidden;text-overflow:ellipsis;min-width:0}.ldr:hover span{text-decoration:underline}.ldr b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:17px;flex:none}.ldr.none{color:var(--mute);cursor:default}
+.ll{font-weight:600;font-size:13px;color:var(--mute)}.ll .la{display:none}
+@media(max-width:600px){.ll .lf{display:none}.ll .la{display:inline}.glead{gap:2px 8px}}
 .gs{margin-left:auto;font:600 24px "Barlow Condensed",Barlow,sans-serif;color:var(--mute);padding-left:8px}.gs.w{color:var(--ink)}
 .gstat{grid-column:2;grid-row:1/3;text-align:right;font-weight:700;font-size:15px;white-space:nowrap}.gstat small{display:block;font-weight:500;color:var(--mute);font-size:13px}
 .tsplit{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.tsplit h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:20px;margin:0 0 8px}
@@ -614,12 +617,20 @@ function teamLeaders(lg,team){const d=DATA[lg];if(!d||!d._p||!LEADS[lg])return n
   const ps=d._p.filter(p=>p.team===team&&p.games.length&&!isSmall(p));const v=LEADS[lg].map(([k,l])=>{let best=null,ba=-1;ps.forEach(p=>{const a=mean(p.games.map(x=>x[k]));if(a>ba){ba=a;best=p}});return best?{p:best,avg:ba,l}:{p:null,avg:0,l}});
   LCACHE[key]={src:d,v};return v}
 const shortName=n=>n.replace(/^(\S)\S*\s+/,'$1. ');
-function leadersHtml(lg,away,home){const A=teamLeaders(lg,away),H=teamLeaders(lg,home);if(!A||!H)return'';
-  const cell=(x,side)=>x.p?`<button type="button" class="ldr ${side}" data-pk="${esc(x.p.lg)}|${esc(x.p.key)}" title="Open ${esc(x.p.name)} in Individual Statistics">${side==='r'?`<b>${x.avg.toFixed(1)}</b> `:''}<span>${esc(shortName(x.p.name))}</span>${side==='l'?` <b>${x.avg.toFixed(1)}</b>`:''}</button>`:`<span class="ldr ${side} none">–</span>`;
-  return`<div class="glead">${A.map((a,i)=>`${cell(a,'l')}<span class="ll">${a.l}</span>${cell(H[i],'r')}`).join('')}</div>`}
+const GLEAD=[['pts','Points','PPG','PTS'],['ast','Assists','APG','AST'],['reb','Rebounds','RPG','REB']];
+function gameLeaders(lg,g){const d=DATA[lg];if(lg!=='nba'||!d||!d._p)return null;const md=g[0].slice(5),H=g[2],A=g[3],side={[A]:[],[H]:[]};
+  d._p.forEach(p=>{const x=p.games.find(x=>x.date===md&&((x.loc==='H'&&x.opp===A)||(x.loc==='A'&&x.opp===H)));if(x)side[x.loc==='H'?H:A].push({p,x})});
+  if(!side[A].length||!side[H].length)return null;
+  const top=(arr,k)=>arr.reduce((b,r)=>!b||r.x[k]>b.x[k]?r:b,null);
+  return[A,H].map(t=>GLEAD.map(([k])=>{const r=top(side[t],k);return{p:r.p,v:r.x[k]}}))}
+function leadersHtml(lg,S,g){if(!LEADS[lg])return'';const away=g[3],home=g[2];let rows=null,title='Leaders',season=false;
+  if(g[4]==='F')rows=gameLeaders(lg,g);
+  if(!rows){const A=teamLeaders(lg,away),H=teamLeaders(lg,home);if(!A||!H)return'';rows=[A,H].map(L=>L.map(x=>({p:x.p,v:x.p?x.avg.toFixed(1):''})));title='Season leaders';season=true}
+  const cell=x=>x.p?`<button type="button" class="ldr" data-pk="${esc(x.p.lg)}|${esc(x.p.key)}" title="Open ${esc(x.p.name)} in Individual Statistics"><span>${esc(shortName(x.p.name))}</span><b>${x.v}</b></button>`:'<span class="ldr none">–</span>';
+  return`<div class="glead"><div class="glt">${title}</div><span></span><span class="glh">${esc(away)}</span><span class="glh">${esc(home)}</span>${GLEAD.map(([k,full,pg,ab],i)=>`<span class="ll"><span class="lf">${season?pg:full}</span><span class="la">${season?pg:ab}</span></span>${cell(rows[0][i])}${cell(rows[1][i])}`).join('')}</div>`}
 function gameCard(lg,S,g){const [,,h,a,st,hs,as]=g,fin=st==='F',row=(ab,sc,win,home)=>`<div class="grow"><button type="button" class="tlink" data-t="${esc(ab)}" title="${esc(S.teams[ab]||ab)}: last 5 and next 5 games">${badge(lg,ab)}<span class="tn">${home?'<span class="at">@ </span>':''}${esc(S.teams[ab]||ab)}</span></button>${fin?`<span class="gs${win?' w':''}">${sc}</span>`:''}</div>`;
   const stat=fin?`Final${g[8]?'<small>Playoffs</small>':''}`:st==='L'?'In progress<small>at last update</small>':`${gTime(g)}${lg==='nfl'&&g[7]?`<small>Week ${g[7]}</small>`:''}`;
-  return`<div class="gcard">${row(a,as,fin&&as>hs)}<div class="gstat">${stat}</div>${row(h,hs,fin&&hs>as,1)}${leadersHtml(lg,a,h)}</div>`}
+  return`<div class="gcard">${row(a,as,fin&&as>hs)}<div class="gstat">${stat}</div>${row(h,hs,fin&&hs>as,1)}${leadersHtml(lg,S,g)}</div>`}
 function sched(){
   $('slgseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===sstate.lg));
   const S=schedOf(),lg=sstate.lg;
