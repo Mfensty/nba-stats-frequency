@@ -122,6 +122,20 @@ td.p .sn{display:none}
 .ovh{margin:16px 0 2px}.ovh .note{margin-left:4px}.ovt{margin-top:10px}.ovt tbody tr{cursor:pointer}.ovt tbody tr:hover td{background:color-mix(in srgb,var(--acc) 12%,var(--panel))}.ovt tr.on td{font-weight:700}.ovt td{font-variant-numeric:tabular-nums}
 .dval{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:21px;font-weight:600;color:var(--ink)}
 select:disabled{opacity:.5}
+.schedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}.schedbar input[type=date]{flex:1 1 170px;min-height:44px;font:inherit}.schedbar select{flex:1 1 190px;min-height:44px}.snav{padding:0;width:44px;font-size:22px;line-height:1}
+.shead{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:26px;margin:4px 0 12px}.shead .note{font-family:Barlow,sans-serif;font-size:15px;font-weight:500;margin-left:6px}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.gcard{border:1px solid var(--rule);border-radius:14px;background:var(--panel);padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center}
+.grow{display:flex;align-items:center;gap:10px;min-width:0}
+.tlink{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;min-width:0;text-align:left;min-height:40px}
+.tlink:hover .tn{text-decoration:underline}
+.tb{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;font:700 13px "Barlow Condensed",Barlow,sans-serif;letter-spacing:.02em;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.16)}
+.tn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn .at{color:var(--mute);font-weight:500}.trow .tn{white-space:normal;line-height:1.2}.tn small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.gs{margin-left:auto;font:600 24px "Barlow Condensed",Barlow,sans-serif;color:var(--mute);padding-left:8px}.gs.w{color:var(--ink)}
+.gstat{grid-column:2;grid-row:1/3;text-align:right;font-weight:700;font-size:15px;white-space:nowrap}.gstat small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.tsplit{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.tsplit h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:20px;margin:0 0 8px}
+.trow{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}.trow .d{color:var(--mute);font-size:14px}.trow .r{font-weight:700;white-space:nowrap}.trow .r.W{color:var(--hit)}.trow .r.L{color:#e0614f}
+.thead{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 14px}.thead .tb{width:52px;height:52px;font-size:17px}.thead .tn{font-size:22px;font-family:"Barlow Condensed",Barlow,sans-serif}.thead .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .pnav .ts{display:none}
 .rchk{display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;color:var(--mute)}.rchk input{width:18px;height:18px;accent-color:var(--acc)}
 #rankBox table{width:auto;min-width:100%}#rankBox th{white-space:normal;line-height:1.1;vertical-align:bottom;cursor:pointer;min-width:54px}#rankBox th:nth-child(-n+3){cursor:default}
@@ -248,7 +262,7 @@ footer{color:var(--mute);font-size:13px}
     <div class="brandtext"><h1 class="wm">STATTER<span>GRAM</span></h1><p class="tagline" id="tagline">NBA &amp; NFL Statistics Frequency</p></div>
     <div class="acct" id="acct"></div>
   </div>
-  <nav class="pnav" id="pnav" aria-label="Sections" hidden><a href="#grid" data-v="grid"><span class="tl">Frequency Grid</span><span class="ts">Grid</span></a><a href="#player" data-v="player"><span class="tl">Individual Statistics</span><span class="ts">Individual</span></a><a href="#rank" data-v="rank"><span class="tl">Player Rankings</span><span class="ts">Rankings</span></a></nav>
+  <nav class="pnav" id="pnav" aria-label="Sections" hidden><a href="#grid" data-v="grid"><span class="tl">Frequency Grid</span><span class="ts">Grid</span></a><a href="#player" data-v="player"><span class="tl">Individual Statistics</span><span class="ts">Individual</span></a><a href="#rank" data-v="rank"><span class="tl">Player Rankings</span><span class="ts">Rankings</span></a><a href="#sched" data-v="sched"><span class="tl">Schedule</span><span class="ts">Schedule</span></a></nav>
 </div></header>
 
 <main>
@@ -309,6 +323,22 @@ footer{color:var(--mute);font-size:13px}
   <div class="scroll" id="gridBox"><div class="empty">Loading players…</div></div>
   <div id="moreBox"></div>
   <div class="note keyl" style="margin-top:8px"><p><span class="small">Small Sample Size</span> = <span id="smallNote"></span></p><p id="insufNote"></p><p id="oddsNote"></p></div>
+</div></section>
+</div>
+
+<div id="view-sched" hidden>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="seg lgseg" id="slgseg" role="group" aria-label="League"><button type="button" data-lg="nba" aria-pressed="true">NBA</button><button type="button" data-lg="nfl" aria-pressed="false">NFL</button></div>
+  <div class="schedbar">
+    <button type="button" class="btn2 snav" id="sprev" aria-label="Previous game day">‹</button>
+    <input type="date" id="sdate" aria-label="Date">
+    <button type="button" class="btn2 snav" id="snext" aria-label="Next game day">›</button>
+    <button type="button" class="btn2" id="stoday">Today</button>
+    <select id="steam" aria-label="Team"><option value="">All teams</option></select>
+  </div>
+  <h2 class="shead" id="shead"></h2>
+  <div id="schedBox"><div class="empty">Loading schedule…</div></div>
+  <p class="note" id="snote" style="margin-top:12px">Times are shown in your time zone. The schedule and scores update every night.</p>
 </div></section>
 </div>
 
@@ -567,6 +597,55 @@ function rank(){
   const shown=list.slice(0,rstate.limit);
   $('rankBox').innerHTML=`<table><thead><tr><th><span class="rl">Rank</span><span class="rs">#</span></th><th>Player</th><th>GP</th>${R.cats.map(c=>`<th data-k="${c.k}" tabindex="0"${c===cat?' class="on" aria-sort="descending"':''} title="Rank by ${esc(c.label)}">${esc(c.label)}${c===cat?' ↓':''}</th>`).join('')}</tr></thead><tbody>${shown.map(r=>`<tr${r.rk<=3?' class="top"':''}><td class="rk">${r.rk}</td><td class="p" data-i="${r.i}" tabindex="0" title="Open ${esc(r.p.name)} in Individual Statistics"><b><span class="fn">${esc(r.p.name)}</span>${isSmall(r.p)?SMALL:''}</b><small>${esc(r.p.team)}${r.p.pos?' · '+esc(r.p.pos):''}</small></td><td class="gp">${r.n}</td>${R.cats.map(c=>`<td class="v${c===cat?' on':''}">${r.val[c.k]?fmt(r.val[c.k]):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   $('rmore').innerHTML=`<p class="note" style="text-align:center;margin:10px 0 0">Showing ${shown.length} of ${list.length} players</p>${list.length>rstate.limit?'<button class="btn2 more" id="rmoreBtn" type="button">Show 50 more</button>':''}`}
+const TEAMC={nba:{ATL:'#C8102E',BOS:'#007A33',BKN:'#000000',CHA:'#1D1160',CHI:'#CE1141',CLE:'#860038',DAL:'#00538C',DEN:'#0E2240',DET:'#C8102E',GSW:'#1D428A',HOU:'#CE1141',IND:'#002D62',LAC:'#C8102E',LAL:'#552583',MEM:'#5D76A9',MIA:'#98002E',MIL:'#00471B',MIN:'#0C2340',NOP:'#0C2340',NYK:'#006BB6',OKC:'#007AC1',ORL:'#0077C0',PHI:'#006BB6',PHX:'#1D1160',POR:'#E03A3E',SAC:'#5A2D81',SAS:'#C4CED4',TOR:'#CE1141',UTA:'#002B5C',WAS:'#002B5C'},
+ nfl:{ARI:'#97233F',ATL:'#A71930',BAL:'#241773',BUF:'#00338D',CAR:'#0085CA',CHI:'#0B162A',CIN:'#FB4F14',CLE:'#FF3C00',DAL:'#003594',DEN:'#FB4F14',DET:'#0076B6',GB:'#203731',HOU:'#03202F',IND:'#002C5F',JAX:'#006778',KC:'#E31837',LV:'#000000',LAC:'#0080C6',LAR:'#003594',MIA:'#008E97',MIN:'#4F2683',NE:'#002244',NO:'#D3BC8D',NYG:'#0B2265',NYJ:'#125740',PHI:'#004C54',PIT:'#FFB612',SF:'#AA0000',SEA:'#002244',TB:'#D50A0A',TEN:'#0C2340',WAS:'#5A1414'}};
+function badge(lg,ab){const c=(TEAMC[lg]||{})[ab]||'#5b5f66',[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),fg=(.299*r+.587*g+.114*b)>150?'#111':'#fff';return`<span class="tb" style="background:${c};color:${fg}" aria-hidden="true">${esc(ab)}</span>`}
+const sstate={lg:'nba',date:'',team:''};
+const isoDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const gDay=g=>{if(g[1]){const d=new Date(g[1]);if(!isNaN(d))return isoDay(d)}return g[0]};
+const dayTitle=(iso,o={weekday:'long',month:'long',day:'numeric'})=>{const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',o)};
+const gTime=g=>{if(!g[1])return'Time TBD';const d=new Date(g[1]);return isNaN(d)?'Time TBD':d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+function schedOf(){const d=DATA[sstate.lg];return d&&d.sched&&d.sched.games&&d.sched.games.length?d.sched:null}
+function gameCard(lg,S,g){const [,,h,a,st,hs,as]=g,fin=st==='F',row=(ab,sc,win,home)=>`<div class="grow"><button type="button" class="tlink" data-t="${esc(ab)}" title="${esc(S.teams[ab]||ab)}: last 5 and next 5 games">${badge(lg,ab)}<span class="tn">${home?'<span class="at">@ </span>':''}${esc(S.teams[ab]||ab)}</span></button>${fin?`<span class="gs${win?' w':''}">${sc}</span>`:''}</div>`;
+  const stat=fin?`Final${g[8]?'<small>Playoffs</small>':''}`:st==='L'?'In progress<small>at last update</small>':`${gTime(g)}${lg==='nfl'&&g[7]?`<small>Week ${g[7]}</small>`:''}`;
+  return`<div class="gcard">${row(a,as,fin&&as>hs)}<div class="gstat">${stat}</div>${row(h,hs,fin&&hs>as,1)}</div>`}
+function sched(){
+  $('slgseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===sstate.lg));
+  const S=schedOf(),lg=sstate.lg;
+  if(!S){$('shead').textContent='';$('schedBox').innerHTML=`<div class="empty">The ${LG[lg].name} schedule appears after the next nightly update.</div>`;return}
+  const days=[...new Set(S.games.map(gDay))].sort(),today=isoDay(new Date());
+  if(!sstate.date)sstate.date=days.find(d=>d>=today)||days[days.length-1];
+  $('sdate').min=days[0];$('sdate').max=days[days.length-1];$('sdate').value=sstate.date;
+  const names=Object.entries(S.teams).sort((x,y)=>x[1].localeCompare(y[1]));
+  $('steam').innerHTML='<option value="">All teams</option>'+names.map(([ab,nm])=>`<option value="${esc(ab)}"${ab===sstate.team?' selected':''}>${esc(nm)}</option>`).join('');
+  $('sprev').disabled=!days.some(d=>d<sstate.date);$('snext').disabled=!days.some(d=>d>sstate.date);
+  if(sstate.team)return teamSched(S,lg,today);
+  const gs=S.games.filter(g=>gDay(g)===sstate.date).sort((x,y)=>(x[1]||'').localeCompare(y[1]||''));
+  const wk=lg==='nfl'&&gs[0]&&gs[0][7]?`Week ${gs[0][7]} · `:'';
+  $('shead').innerHTML=`${wk}${esc(dayTitle(sstate.date))}${sstate.date===today?' <span class="note">Today</span>':''}`;
+  if(!gs.length){const nx=days.find(d=>d>sstate.date),pv=[...days].reverse().find(d=>d<sstate.date);
+    $('schedBox').innerHTML=`<div class="empty">No ${LG[lg].name} games on this date.${nx?` <button type="button" class="btn2" data-go="${nx}" style="margin-left:8px">Next games: ${esc(dayTitle(nx,{weekday:'short',month:'short',day:'numeric'}))} ›</button>`:pv?` <button type="button" class="btn2" data-go="${pv}" style="margin-left:8px">‹ Last games: ${esc(dayTitle(pv,{weekday:'short',month:'short',day:'numeric'}))}</button>`:''}</div>`;return}
+  $('schedBox').innerHTML=`<p class="note" style="margin:-6px 0 12px">${gs.length} game${gs.length>1?'s':''}. Tap a team for its last 5 and next 5 games.</p><div class="gcards">${gs.map(g=>gameCard(lg,S,g)).join('')}</div>`}
+function teamSched(S,lg,today){
+  const T=sstate.team,mine=S.games.filter(g=>g[2]===T||g[3]===T),fin=mine.filter(g=>g[4]==='F'),reg=fin.filter(g=>!g[8]);
+  let w=0,l=0,t=0;reg.forEach(g=>{const me=g[2]===T?g[5]:g[6],op=g[2]===T?g[6]:g[5];me>op?w++:me<op?l++:t++});
+  const last=fin.slice(-5).reverse(),next=mine.filter(g=>g[4]!=='F'&&gDay(g)>=today).slice(0,5);
+  const row=g=>{const home=g[2]===T,op=home?g[3]:g[2],me=home?g[5]:g[6],ov=home?g[6]:g[5],res=g[4]==='F'?(me>ov?'W':me<ov?'L':'T'):'';
+    return`<div class="trow"><span class="d">${esc(dayTitle(gDay(g),{weekday:'short',month:'short',day:'numeric'}))}${lg==='nfl'&&g[7]?`<br>Week ${g[7]}`:''}</span><button type="button" class="tlink" data-t="${esc(op)}">${badge(lg,op)}<span class="tn"><small>${home?'vs':'@'}</small>${esc(S.teams[op]||op)}</span></button><span class="r ${res}">${res?`${res} ${me}–${ov}`:g[4]==='L'?'In progress':esc(gTime(g))}</span></div>`};
+  $('shead').innerHTML='';
+  $('schedBox').innerHTML=`<div class="thead">${badge(lg,T)}<span class="tn">${esc(S.teams[T]||T)}<small>${w}-${l}${t?'-'+t:''} this season</small></span><span class="acts"><button type="button" class="btn2" data-act="grid">Open in Frequency Grid</button><button type="button" class="btn2" data-act="all">All games</button></span></div>
+  <div class="tsplit"><div><h3>Last 5 games</h3>${last.length?last.map(row).join(''):'<p class="note">No games played yet.</p>'}</div><div><h3>Next 5 games</h3>${next.length?next.map(row).join(''):'<p class="note">No more games on the schedule.</p>'}</div></div>`}
+function gotoTeam(lg,ab){if(lg!==LGK)setLeague(lg);state.team=ab;$('team').value=ab;drawOpp();state.limit=25;if(location.hash!=='#grid')location.hash='grid';else view('grid');regrid();scrollTo(0,0)}
+$('slgseg').addEventListener('click',e=>{const b=e.target.closest('button[data-lg]');if(!b||b.dataset.lg===sstate.lg)return;sstate.lg=b.dataset.lg;sstate.date='';sstate.team='';sched()});
+$('sdate').addEventListener('change',e=>{if(e.target.value){sstate.date=e.target.value;sstate.team='';sched()}});
+const stepDay=dir=>{const S=schedOf();if(!S)return;const days=[...new Set(S.games.map(gDay))].sort(),d=dir>0?days.find(x=>x>sstate.date):[...days].reverse().find(x=>x<sstate.date);if(d){sstate.date=d;sstate.team='';sched()}};
+$('sprev').addEventListener('click',()=>stepDay(-1));$('snext').addEventListener('click',()=>stepDay(1));
+$('stoday').addEventListener('click',()=>{sstate.date='';sstate.team='';sched()});
+$('steam').addEventListener('change',e=>{sstate.team=e.target.value;sched()});
+$('schedBox').addEventListener('click',e=>{const t=e.target.closest('[data-t]'),go=e.target.closest('[data-go]'),act=e.target.closest('[data-act]');
+  if(go){sstate.date=go.dataset.go;return sched()}
+  if(act){if(act.dataset.act==='grid')return gotoTeam(sstate.lg,sstate.team);sstate.team='';return sched()}
+  if(t){sstate.team=t.dataset.t;sched();$('view-sched').scrollIntoView({block:'start'})}});
 $('rlgseg').addEventListener('click',e=>{const b=e.target.closest('button[data-lg]');if(!b||b.dataset.lg===LGK)return;rstate.team='all';rstate.limit=50;setLeague(b.dataset.lg);rank()});
 $('rwin').addEventListener('change',e=>{rstate.win=e.target.value;rstate.limit=50;rank()});
 $('rq').addEventListener('input',e=>{rstate.q=e.target.value;rstate.limit=50;rank()});
@@ -578,7 +657,7 @@ $('rmore').addEventListener('click',e=>{if(e.target.id==='rmoreBtn'){rstate.limi
 $('rankBox').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if(h){rstate.sort[LGK]=h.dataset.k;rstate.limit=50;return rank()}const n=e.target.closest('td.p[data-i]');if(n)openPlayer(+n.dataset.i)});
 $('rankBox').addEventListener('keydown',e=>{const h=e.target.closest('th[data-k]');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();rstate.sort[LGK]=h.dataset.k;return rank()}const n=e.target.closest('td.p[data-i]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPlayer(+n.dataset.i)}});
 $('lgseg').addEventListener('click',e=>{const b=e.target.closest('button[data-lg]');if(b)location.hash=b.dataset.lg});
-function view(v){if(!PRO){$('view-grid').hidden=true;$('view-player').hidden=true;$('view-rank').hidden=true;return}if(v!=='player'&&v!=='rank'&&!LG[v])v=LGK;if(LG[v]&&v!==LGK){setLeague(v)}const nv=v==='player'||v==='rank'?v:'grid',isG=nv==='grid';$('pwPlayer').hidden=PRO;$('playerCard').hidden=!PRO;$('pwLogin').hidden=!!USER;$('view-grid').hidden=!isG;$('view-player').hidden=nv!=='player';$('view-rank').hidden=nv!=='rank';if(nv==='rank')rank();$('lgseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===LGK));document.querySelectorAll('.pnav a').forEach(a=>{if(a.dataset.v===nv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function view(v){if(!PRO){$('view-grid').hidden=true;$('view-player').hidden=true;$('view-rank').hidden=true;$('view-sched').hidden=true;return}if(!['player','rank','sched'].includes(v)&&!LG[v])v=LGK;if(LG[v]&&v!==LGK){setLeague(v)}const nv=['player','rank','sched'].includes(v)?v:'grid',isG=nv==='grid';$('pwPlayer').hidden=PRO;$('playerCard').hidden=!PRO;$('pwLogin').hidden=!!USER;$('view-grid').hidden=!isG;$('view-player').hidden=nv!=='player';$('view-rank').hidden=nv!=='rank';$('view-sched').hidden=nv!=='sched';if(nv==='rank')rank();if(nv==='sched')sched();$('lgseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===LGK));document.querySelectorAll('.pnav a').forEach(a=>{if(a.dataset.v===nv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 addEventListener('hashchange',()=>{view(location.hash.slice(1));scrollTo(0,0)});
 view(location.hash.slice(1));
 $('msort').addEventListener('change',e=>{const v=e.target.value;state.sort={k:isNaN(+v)?v:+v};regrid()});

@@ -185,46 +185,65 @@ def build_nba(season: int, key: str) -> dict:
     return pack(players)
 
 
-def nba_schedule(key: str) -> dict:
-    """team -> (MM-DD, opponent, 'H'/'A') for each team's next game in the coming week."""
-    today = date.today()
-    rows = fetch_all("/nba/v1/games", [("start_date", today.isoformat()),
-                                       ("end_date", (today + timedelta(days=7)).isoformat()),
-                                       ("per_page", 100)], key)
-    nxt = {}
-    for g in sorted(rows, key=lambda g: str(g.get("date") or "")):
-        if str(g.get("status") or "").lower().startswith("final") or g.get("postseason"):
-            continue
-        day = local_day(g.get("date"))
-        if day < today.isoformat():
-            continue
-        h = (g.get("home_team") or {}).get("abbreviation")
-        v = (g.get("visitor_team") or {}).get("abbreviation")
-        if not h or not v:
-            continue
-        nxt.setdefault(h, (day[5:10], v, "H"))
-        nxt.setdefault(v, (day[5:10], h, "A"))
-    return nxt
+def _start_time(g: dict) -> str:
+    """The game's start as an ISO time in UTC when the feed has one, else ''."""
+    for v in (g.get("datetime"), g.get("status"), g.get("date")):
+        v = str(v or "")
+        if "T" in v and len(v) > 10:
+            try:
+                datetime.fromisoformat(v.replace("Z", "+00:00"))
+                return v
+            except ValueError:
+                pass
+    return ""
 
 
-def nfl_schedule(key: str, season: int) -> dict:
-    """team -> (MM-DD, opponent, 'H'/'A', week) for each team's next regular-season game."""
+def _status_code(status: str) -> str:
+    """'F' final, 'S' not started (scheduled, a start time, TBD, postponed), 'L' in progress."""
+    st = status.strip().lower()
+    if st.startswith("final"):
+        return "F"
+    if (not st or st.startswith(("sched", "tbd", "postp", "pre", "canc"))
+            or ("T" in status and len(status) > 10)            # an ISO start time
+            or (":" in st and ("am" in st or "pm" in st))):    # "7:30 pm et"
+        return "S"
+    return "L"
+
+
+def season_games(lg: str, season: int, key: str) -> dict:
+    """Every game this season: {"teams": {abbr: full name}, "games": [[YYYY-MM-DD, start ISO or '',
+    home, away, 'F' final / 'L' live / 'S' scheduled, home score, away score, week, postseason 0/1]]}."""
+    rows = fetch_all(f"/{lg}/v1/games", [("seasons[]", season), ("per_page", 100)], key)
+    teams, games = {}, []
+    for g in rows:
+        h, v = g.get("home_team") or {}, g.get("visitor_team") or {}
+        ha, va = h.get("abbreviation"), v.get("abbreviation")
+        if not ha or not va:
+            continue
+        for t in (h, v):
+            teams[t["abbreviation"]] = t.get("full_name") or t.get("name") or t["abbreviation"]
+        start = _start_time(g)
+        day = local_day(start or g.get("date"))
+        code = _status_code(str(g.get("status") or ""))
+        final = code == "F"
+        games.append([day, start, ha, va, code,
+                      n(g.get("home_team_score")) if final else None,
+                      n(g.get("visitor_team_score")) if final else None,
+                      n(g.get("week")), 1 if g.get("postseason") else 0])
+    games.sort(key=lambda x: (x[0], x[1]))
+    return {"teams": teams, "games": games}
+
+
+def next_games(sched: dict, lg: str) -> dict:
+    """team -> (MM-DD, opponent, 'H'/'A'[, week]) for each team's next regular-season game, from today on."""
     today = date.today().isoformat()
-    rows = fetch_all("/nfl/v1/games", [("seasons[]", season), ("per_page", 100)], key)
     nxt = {}
-    for g in sorted(rows, key=lambda g: str(g.get("date") or "")):
-        if str(g.get("status") or "").lower().startswith("final") or g.get("postseason"):
+    for day, _, h, v, code, _, _, wk, post in sched.get("games", []):
+        if code == "F" or post or day < today:
             continue
-        day = local_day(g.get("date"))
-        if day < today:
-            continue
-        h = (g.get("home_team") or {}).get("abbreviation")
-        v = (g.get("visitor_team") or {}).get("abbreviation")
-        if not h or not v:
-            continue
-        wk = n(g.get("week"))
-        nxt.setdefault(h, (day[5:10], v, "H", wk))
-        nxt.setdefault(v, (day[5:10], h, "A", wk))
+        extra = (wk,) if lg == "nfl" else ()
+        nxt.setdefault(h, (day[5:10], v, "H") + extra)
+        nxt.setdefault(v, (day[5:10], h, "A") + extra)
     return nxt
 
 
@@ -243,12 +262,14 @@ def league_history(lg: str, season: int, key: str, count: int = 2) -> list:
 
 
 def add_projections(lg: str, data: dict, season: int, key: str, backtest: bool = False, tune: bool = False) -> None:
+    if not data.get("sched"):
+        raise RuntimeError("no schedule, so no next games to project")
     hist = league_history(lg, season, key)
     if tune:
         forecast.tune(data, hist, log=log, lg=lg)
     elif backtest:
         forecast.backtest(data, hist, log=log, lg=lg)
-    sched = nba_schedule(key) if lg == "nba" else nfl_schedule(key, season)
+    sched = next_games(data["sched"], lg)
     data["proj"] = forecast.build_projections(data, sched, hist, lg=lg)
     log(f"{lg.upper()}: projections for {sum(1 for p in data['proj'] if p)} players' next games "
         f"({len(sched)} teams on the upcoming schedule)")
@@ -344,6 +365,11 @@ def run_league(lg: str, key: str, push: bool, season=None, backtest: bool = Fals
     if not data["players"]:
         log(f"{lg.upper()}: no games yet this season; kept the last uploaded file.")
         return
+    try:
+        data["sched"] = season_games(lg, season, key)
+        log(f"{lg.upper()}: schedule has {len(data['sched']['games'])} games")
+    except Exception as e:  # the schedule is extra: never block the nightly update
+        log(f"{lg.upper()}: schedule skipped ({e})")
     try:
         add_projections(lg, data, season, key, backtest, tune)
     except Exception as e:  # projections are extra: never block the nightly update
