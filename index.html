@@ -122,6 +122,9 @@ td.p .sn{display:none}
 .ovh{margin:16px 0 2px}.ovh .note{margin-left:4px}.ovt{margin-top:10px}.ovt tbody tr{cursor:pointer}.ovt tbody tr:hover td{background:color-mix(in srgb,var(--acc) 12%,var(--panel))}.ovt tr.on td{font-weight:700}.ovt td{font-variant-numeric:tabular-nums}
 .dval{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:21px;font-weight:600;color:var(--ink)}
 select:disabled{opacity:.5}
+.adm{display:inline-block;font:700 12px "Barlow Condensed",Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:var(--acc);color:#fff;border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px}
+.mvt{width:100%}.mvt th:first-child,.mvt td.p{text-align:left}.mvt tbody tr{cursor:pointer}.mvt tbody tr:hover td{background:color-mix(in srgb,var(--acc) 8%,var(--panel))}.mvt td small{display:block;font-size:12px;color:var(--mute)}.mvt td.ln{white-space:nowrap;font-weight:600}.mvt td.up{color:var(--hit);font-weight:700}.mvt td.dn{color:#e0614f;font-weight:700}.mvt td b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:20px}
+@media(max-width:600px){.mvt th,.mvt td{padding:7px 4px;font-size:13px}.mvt td.p{max-width:110px;white-space:normal}.mvt td b{font-size:17px}.pnav{flex-wrap:wrap}.pnav a{flex:1 1 22%}}
 .schedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}.schedbar input[type=date]{flex:1 1 170px;min-height:44px;font:inherit}.schedbar select{flex:1 1 190px;min-height:44px}.snav{padding:0;width:44px;font-size:22px;line-height:1}
 .shead{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:26px;margin:4px 0 12px}.shead .note{font-family:Barlow,sans-serif;font-size:15px;font-weight:500;margin-left:6px}
 .gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
@@ -277,7 +280,7 @@ footer{color:var(--mute);font-size:13px}
     <div class="brandtext"><h1 class="wm">STATTER<span>GRAM</span></h1><p class="tagline" id="tagline">NBA Statistics Frequency</p></div>
     <div class="acct" id="acct"></div>
   </div>
-  <nav class="pnav" id="pnav" aria-label="Sections" hidden><a href="#grid" data-v="grid"><span class="tl">Frequency Grid</span><span class="ts">Grid</span></a><a href="#player" data-v="player"><span class="tl">Individual Statistics</span><span class="ts">Individual</span></a><a href="#rank" data-v="rank"><span class="tl">Player Rankings</span><span class="ts">Rankings</span></a><a href="#sched" data-v="sched"><span class="tl">Schedule</span><span class="ts">Schedule</span></a></nav>
+  <nav class="pnav" id="pnav" aria-label="Sections" hidden><a href="#grid" data-v="grid"><span class="tl">Frequency Grid</span><span class="ts">Grid</span></a><a href="#player" data-v="player"><span class="tl">Individual Statistics</span><span class="ts">Individual</span></a><a href="#rank" data-v="rank"><span class="tl">Player Rankings</span><span class="ts">Rankings</span></a><a href="#sched" data-v="sched"><span class="tl">Schedule</span><span class="ts">Schedule</span></a><a href="#movers" data-v="movers" id="navMovers" hidden><span class="tl">Projection Movers</span><span class="ts">Movers</span></a></nav>
 </div></header>
 
 <main>
@@ -338,6 +341,24 @@ footer{color:var(--mute);font-size:13px}
   <div class="scroll" id="gridBox"><div class="empty">Loading players…</div></div>
   <div id="moreBox"></div>
   <div class="note keyl" style="margin-top:8px"><p><span class="small">Small Sample Size</span> = <span id="smallNote"></span></p><p id="insufNote"></p><p id="oddsNote"></p></div>
+</div></section>
+</div>
+
+<div id="view-movers" hidden>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <p class="lede"><span class="adm">Admin only</span> Where the projection for a player's next game disagrees most with his plain hit rate. Tap a row to open that exact line in Individual Statistics.</p>
+  <div class="controls">
+    <select id="mvwin" aria-label="Hit rate window"><option value="all">Hit rate: Season</option><option value="10">Hit rate: Last 10</option><option value="5">Hit rate: Last 5</option></select>
+    <select id="mvdir" aria-label="Direction"><option value="both">Both directions</option><option value="up">Projection higher</option><option value="down">Projection lower</option></select>
+    <select id="mvstat" aria-label="Stat"><option value="all">All stats</option></select>
+    <select id="mvmin" aria-label="Tonight's chance"><option value="0">Tonight: any</option><option value="50">Tonight: 50%+</option><option value="65">Tonight: 65%+</option><option value="80">Tonight: 80%+</option></select>
+    <input id="mvq" type="search" placeholder="Search player name" aria-label="Search player name">
+    <label class="rchk"><input type="checkbox" id="mvall"> Include small samples</label>
+  </div>
+  <p id="mvhead" class="viewing" style="margin-top:12px"></p>
+  <div class="scroll" id="moverBox"><div class="empty">Loading…</div></div>
+  <div id="mvmore"></div>
+  <p class="note" style="margin-top:10px">Hit rate is how often he reached the mark in the chosen games. Tonight is the projection's chance for his next game (recent form, last season, opponent defense). One line per player and stat: the one with the biggest gap. Statistical estimates, not predictions or advice.</p>
 </div></section>
 </div>
 
@@ -619,6 +640,39 @@ function rank(){
 const TEAMC={nba:{ATL:'#C8102E',BOS:'#007A33',BKN:'#000000',CHA:'#1D1160',CHI:'#CE1141',CLE:'#860038',DAL:'#00538C',DEN:'#0E2240',DET:'#C8102E',GSW:'#1D428A',HOU:'#CE1141',IND:'#002D62',LAC:'#C8102E',LAL:'#552583',MEM:'#5D76A9',MIA:'#98002E',MIL:'#00471B',MIN:'#0C2340',NOP:'#0C2340',NYK:'#006BB6',OKC:'#007AC1',ORL:'#0077C0',PHI:'#006BB6',PHX:'#1D1160',POR:'#E03A3E',SAC:'#5A2D81',SAS:'#C4CED4',TOR:'#CE1141',UTA:'#002B5C',WAS:'#002B5C'},
  nfl:{ARI:'#97233F',ATL:'#A71930',BAL:'#241773',BUF:'#00338D',CAR:'#0085CA',CHI:'#0B162A',CIN:'#FB4F14',CLE:'#FF3C00',DAL:'#003594',DEN:'#FB4F14',DET:'#0076B6',GB:'#203731',HOU:'#03202F',IND:'#002C5F',JAX:'#006778',KC:'#E31837',LV:'#000000',LAC:'#0080C6',LAR:'#003594',MIA:'#008E97',MIN:'#4F2683',NE:'#002244',NO:'#D3BC8D',NYG:'#0B2265',NYJ:'#125740',PHI:'#004C54',PIT:'#FFB612',SF:'#AA0000',SEA:'#002244',TB:'#D50A0A',TEN:'#0C2340',WAS:'#5A1414'}};
 function badge(lg,ab){const c=(TEAMC[lg]||{})[ab]||'#5b5f66',[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),fg=(.299*r+.587*g+.114*b)>150?'#111':'#fff';return`<span class="tb" style="background:${c};color:${fg}" aria-hidden="true">${esc(ab)}</span>`}
+let ADMIN=false;
+const mstate={win:'all',dir:'both',stat:'all',min:0,q:'',all:false,limit:50};
+function moverRows(){const lg='nba',d=DATA[lg];if(!d||!d._p)return{rows:[],day:null};
+  const mdNow=(()=>{const t=new Date();return String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')})(),key=md=>{const m=+md.slice(0,2);return(m+(m<8?12:0))*100+ +md.slice(3)};
+  const days=[...new Set(d._p.filter(p=>p.proj&&p.proj[4]).map(p=>p.proj[0]))].filter(md=>key(md)>=key(mdNow)).sort((a,b)=>key(a)-key(b));
+  const day=days[0]||null;if(!day)return{rows:[],day:null};
+  const S=LG[lg].stats,out=[];
+  d._p.forEach((p,i)=>{if(!p.proj||p.proj[0]!==day||!p.proj[4])return;if(!mstate.all&&isSmall(p))return;
+    const g=mstate.win==='all'?p.games:p.games.slice(-Number(mstate.win));if(g.length<3)return;
+    Object.entries(S).forEach(([s,st])=>{if(mstate.stat!=='all'&&s!==mstate.stat)return;const pr=p.proj[4][s];if(!pr||pr[0]<=0)return;let best=null;
+      st.th.forEach(t=>{const h=g.filter(x=>x[s]>=t).length,hr=h/g.length,pm=nbTail(pr[0],pr[1],t),df=pm-hr;
+        if((hr>.97&&pm>.97)||(hr<.03&&pm<.03))return;if(mstate.dir==='up'&&df<=0||mstate.dir==='down'&&df>=0)return;if(pm*100<mstate.min)return;
+        if(!best||Math.abs(df)>Math.abs(best.df))best={p,i,s,t,h,n:g.length,hr,pm,df}});
+      if(best)out.push(best)})});
+  out.sort((a,b)=>Math.abs(b.df)-Math.abs(a.df));return{rows:out,day}}
+function movers(){if(!ADMIN)return;
+  if($('mvstat').options.length<2)$('mvstat').innerHTML='<option value="all">All stats</option>'+Object.entries(LG.nba.stats).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join('');
+  const {rows,day}=moverRows(),q=norm(mstate.q),list=q?rows.filter(r=>r.p.key.includes(q)):rows;
+  $('mvhead').innerHTML=day?`<span>Next games: ${esc(projDay(day,'nba'))} · ${mstate.win==='all'?'season':'last '+mstate.win+' games'} hit rate vs tonight</span>`:'';
+  if(!day){$('moverBox').innerHTML='<div class="empty">No projections for upcoming games yet. They appear after the next nightly update.</div>';$('mvmore').innerHTML='';return}
+  if(!list.length){$('moverBox').innerHTML='<div class="empty">No lines match these filters.</div>';$('mvmore').innerHTML='';return}
+  const shown=list.slice(0,mstate.limit),pctx=v=>Math.round(v*100)+'%';
+  $('moverBox').innerHTML=`<table class="mvt"><thead><tr><th>Player</th><th>Line</th><th>Hit rate</th><th>Tonight</th><th>Change</th></tr></thead><tbody>${shown.map((r,j)=>`<tr data-j="${j}" tabindex="0" title="Open in Individual Statistics"><td class="p"><b><span class="fn">${esc(r.p.name)}</span></b><small>${esc(r.p.team)} ${r.p.proj[2]==='H'?'vs':'@'} ${esc(r.p.proj[1])}</small></td><td class="ln">O ${r.t-.5} ${esc(LG.nba.stats[r.s].label)}</td><td>${pctx(r.hr)}<small>${r.h}/${r.n}</small></td><td><b style="color:${heatInk(r.pm)}">${pctx(r.pm)}</b></td><td class="${r.df>0?'up':'dn'}">${r.df>0?'+':'−'}${Math.round(Math.abs(r.df)*100)}%</td></tr>`).join('')}</tbody></table>`;
+  $('moverBox').dataset.rows='';MVSHOWN=shown;
+  $('mvmore').innerHTML=`<p class="note" style="text-align:center;margin:10px 0 0">Showing ${shown.length} of ${list.length} lines</p>${list.length>mstate.limit?'<button class="btn2 more" id="mvmoreBtn" type="button">Show 50 more</button>':''}`}
+let MVSHOWN=[];
+function openLine(r){if(r.p.lg!==LGK)setLeague(r.p.lg);const i=PLAYERS.indexOf(r.p);if(i<0)return;state.sel=null;$('lopp').dataset.pk='';$('lp').value=r.p.name;drawLs(r.p.lg);$('ls').value=r.s;$('ldir').value='over';$('ln').value=r.t-.5;lookup();if(location.hash!=='#player')location.hash='player';else view('player');scrollTo(0,0)}
+[['mvwin','win'],['mvdir','dir'],['mvstat','stat'],['mvmin','min']].forEach(([id,k])=>$(id).addEventListener('change',e=>{mstate[k]=k==='min'?+e.target.value:e.target.value;mstate.limit=50;movers()}));
+$('mvq').addEventListener('input',e=>{mstate.q=e.target.value;mstate.limit=50;movers()});
+$('mvall').addEventListener('change',e=>{mstate.all=e.target.checked;mstate.limit=50;movers()});
+$('mvmore').addEventListener('click',e=>{if(e.target.id==='mvmoreBtn'){mstate.limit+=50;movers()}});
+$('moverBox').addEventListener('click',e=>{const tr=e.target.closest('tr[data-j]');if(tr)openLine(MVSHOWN[+tr.dataset.j])});
+$('moverBox').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-j]');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openLine(MVSHOWN[+tr.dataset.j])}});
 const sstate={lg:'nba',date:'',team:'',box:null,bsort:''};
 const isoDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const gDay=g=>{if(g[1]){const d=new Date(g[1]);if(!isNaN(d))return isoDay(d)}return g[0]};
@@ -711,7 +765,7 @@ $('rmore').addEventListener('click',e=>{if(e.target.id==='rmoreBtn'){rstate.limi
 $('rankBox').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if(h){rstate.sort[LGK]=h.dataset.k;rstate.limit=50;return rank()}const n=e.target.closest('td.p[data-i]');if(n)openPlayer(+n.dataset.i)});
 $('rankBox').addEventListener('keydown',e=>{const h=e.target.closest('th[data-k]');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();rstate.sort[LGK]=h.dataset.k;return rank()}const n=e.target.closest('td.p[data-i]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPlayer(+n.dataset.i)}});
 $('lgseg').addEventListener('click',e=>{const b=e.target.closest('button[data-lg]');if(b)location.hash=b.dataset.lg});
-function view(v){if(!PRO){$('view-grid').hidden=true;$('view-player').hidden=true;$('view-rank').hidden=true;$('view-sched').hidden=true;return}if(!['player','rank','sched'].includes(v)&&!LG[v])v=LGK;if(LG[v]&&v!==LGK){setLeague(v)}const nv=['player','rank','sched'].includes(v)?v:'grid',isG=nv==='grid';$('pwPlayer').hidden=PRO;$('playerCard').hidden=!PRO;$('pwLogin').hidden=!!USER;$('view-grid').hidden=!isG;$('view-player').hidden=nv!=='player';$('view-rank').hidden=nv!=='rank';$('view-sched').hidden=nv!=='sched';if(nv==='rank')rank();if(nv==='sched')sched();$('lgseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===LGK));document.querySelectorAll('.pnav a').forEach(a=>{if(a.dataset.v===nv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function view(v){$('navMovers').hidden=!ADMIN;if(!PRO){$('view-grid').hidden=true;$('view-player').hidden=true;$('view-rank').hidden=true;$('view-sched').hidden=true;$('view-movers').hidden=true;return}if(v==='movers'&&!ADMIN)v=LGK;if(!['player','rank','sched','movers'].includes(v)&&!LG[v])v=LGK;if(LG[v]&&v!==LGK){setLeague(v)}const nv=['player','rank','sched','movers'].includes(v)?v:'grid',isG=nv==='grid';$('pwPlayer').hidden=PRO;$('playerCard').hidden=!PRO;$('pwLogin').hidden=!!USER;$('view-grid').hidden=!isG;$('view-player').hidden=nv!=='player';$('view-rank').hidden=nv!=='rank';$('view-sched').hidden=nv!=='sched';$('view-movers').hidden=nv!=='movers';if(nv==='movers')movers();if(nv==='rank')rank();if(nv==='sched')sched();$('lgseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===LGK));document.querySelectorAll('.pnav a').forEach(a=>{if(a.dataset.v===nv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 addEventListener('hashchange',()=>{view(location.hash.slice(1));scrollTo(0,0)});
 view(location.hash.slice(1));
 $('msort').addEventListener('change',e=>{const v=e.target.value;state.sort={k:isNaN(+v)?v:+v};regrid()});
@@ -786,9 +840,9 @@ let sb=null;try{sb=window.supabase&&window.supabase.createClient(SB_URL,SB_KEY)}
 let MODE=null,authMode='login';const DATA={},TEASE={};
 const store={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
 async function refreshAccount(){
-  USER=null;PRO=false;
+  USER=null;PRO=false;ADMIN=false;
   if(sb){try{const {data}=await sb.auth.getSession();USER=data.session?data.session.user:null;
-    if(USER){const r=await sb.from('profiles').select('is_subscribed').eq('id',USER.id).maybeSingle();PRO=!!(r.data&&r.data.is_subscribed)}}catch(e){}}
+    if(USER){const r=await sb.from('profiles').select('*').eq('id',USER.id).maybeSingle();PRO=!!(r.data&&r.data.is_subscribed);ADMIN=PRO&&!!(r.data&&r.data.is_admin)}}catch(e){}}
   renderAcct()}
 function renderAcct(){
   const el=$('acct');if(!sb){el.innerHTML='';return}
