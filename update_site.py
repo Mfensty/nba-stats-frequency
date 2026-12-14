@@ -389,7 +389,7 @@ def run_league(lg: str, key: str, push: bool, season=None, backtest: bool = Fals
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--league", choices=["nba", "nfl", "both"], default="both")
+    ap.add_argument("--league", choices=["nba", "nfl", "both"], default="nba")  # NFL is off; use --league both to bring it back
     ap.add_argument("--season", type=int, help="override the season year (e.g. 2026)")
     ap.add_argument("--no-push", action="store_true", help="build and save here, don't upload")
     ap.add_argument("--backtest", action="store_true", help="also test the projections against this season's games")
